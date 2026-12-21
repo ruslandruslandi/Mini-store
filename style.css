@@ -254,3 +254,38 @@ body {
   #area-cetak-struk, #area-cetak-struk * { visibility: visible; }
   #area-cetak-struk { display: block; position: fixed; left: 0; top: 0; width: 58mm; font-size: 12px; }
 }
+
+/* ==========================================
+   PERBAIKAN UKURAN & JARAK BOTTOM NAV
+========================================== */
+.bottom-nav {
+  min-height: 76px;
+  height: auto !important;
+  padding-top: 8px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.bottom-nav .nav-item {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  gap: 5px;
+  padding: 4px 2px;
+}
+
+.bottom-nav .nav-item > i {
+  font-size: 1.2rem;
+}
+
+.bottom-nav .nav-fab {
+  width: 54px;
+  height: 54px;
+  margin-top: -24px;
+  font-size: 1.35rem;
+}
+
+.main-content {
+  padding-bottom: 118px !important;
+}
