@@ -1,1 +1,1 @@
-# Mini-store
+Initial deploy MINI STORE
