@@ -1,5 +1,5 @@
 // Versi cache: naikkan angkanya setiap kali ada pembaruan file aplikasi
-const CACHE_VERSION = 'mini-store-v15';
+const CACHE_VERSION = 'mini-store-v16';
 
 // Daftar aset inti yang wajib disimpan untuk mode offline
 const CORE_ASSETS = [
