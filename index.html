@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Aplikasi Kasir Pintar</title>
   <meta name="theme-color" content="#007bff">
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 </head>
@@ -35,6 +35,7 @@
       <li><a href="#" onclick="bukaMenuSidebar('halaman-laporan-penjualan')"><i class="fa-solid fa-chart-line"></i> Laporan Penjualan</a></li>
       <li><a href="#" onclick="bukaMenuSidebar('halaman-laba-rugi')"><i class="fa-solid fa-file-invoice-dollar"></i> Laporan Laba Rugi</a></li>
       <li><a href="#" onclick="bukaMenuSidebar('halaman-stok-masuk')"><i class="fa-solid fa-boxes-stacked"></i> Stok Masuk</a></li>
+      <li><a href="#" onclick="bukaMenuSidebar('halaman-utang')"><i class="fa-solid fa-hand-holding-dollar"></i> Utang Pelanggan</a></li>
       <li><a href="#" onclick="bukaMenuSidebar('halaman-pengaturan')"><i class="fa-solid fa-gear"></i> Pengaturan</a></li>
     </ul>
   </nav>
@@ -65,13 +66,20 @@
         <button type="button" onclick="bukaHalaman('halaman-produk')"><i class="fa-solid fa-plus-circle"></i><span>Produk</span></button>
         <button type="button" onclick="bukaMenuSidebar('halaman-stok-masuk')"><i class="fa-solid fa-boxes-stacked"></i><span>Stok</span></button>
         <button type="button" onclick="bukaMenuSidebar('halaman-laporan-penjualan')"><i class="fa-solid fa-chart-line"></i><span>Laporan</span></button>
-        <button type="button" onclick="bukaMenuSidebar('halaman-laba-rugi')"><i class="fa-solid fa-coins"></i><span>Laba Rugi</span></button>
+        <button type="button" onclick="bukaMenuSidebar('halaman-utang')"><i class="fa-solid fa-hand-holding-dollar"></i><span>Utang</span></button>
         <button type="button" onclick="bukaHalaman('halaman-riwayat')"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></button>
       </div>
     </div>
     <div class="dasbor-section">
       <h3 class="dasbor-section-title">Transaksi Terakhir</h3>
       <div id="dasbor-riwayat-container"><p style="text-align:center;">Belum ada transaksi.</p></div>
+    </div>
+    <div class="dasbor-section" id="blok-utang-dasbor">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 class="dasbor-section-title" style="margin:0;">Utang Pelanggan</h3>
+        <strong id="dasbor-sisa-utang" style="color:#d63031;">Sisa: Rp 0</strong>
+      </div>
+      <div id="dasbor-utang-container"><p style="text-align:center; color:#888;">Tidak ada utang aktif.</p></div>
     </div>
   </main>
 
@@ -241,6 +249,15 @@
     <div id="daftar-riwayat-container"></div>
   </main>
 
+  <!-- Halaman Khusus Utang Pelanggan (Menu Toko) -->
+  <main class="main-content halaman" id="halaman-utang">
+    <div class="header-halaman">
+      <h2 style="margin:0; color:#2c3e50;">Utang Pelanggan</h2>
+      <strong id="total-sisa-utang" style="color:#d63031;">Sisa: Rp 0</strong>
+    </div>
+    <div id="daftar-utang-container"></div>
+  </main>
+
   <!-- Halaman Laporan Penjualan -->
   <main class="main-content halaman" id="halaman-laporan-penjualan">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Laporan Penjualan</h2></div>
@@ -283,7 +300,7 @@
     </div>
     <div class="form-container">
       <h3 style="margin-top:0; color:#e74c3c; font-size:1.1rem;"><i class="fa-solid fa-database"></i> Manajemen Data</h3>
-      <p style="font-size:0.85rem; color:#666; margin-bottom:15px;">Cadangkan atau pulihkan seluruh data produk, riwayat, dan profil toko dalam format JSON.</p>
+      <p style="font-size:0.85rem; color:#666; margin-bottom:15px;">Cadangkan atau pulihkan seluruh data produk, riwayat, utang, dan profil toko dalam format JSON.</p>
       <button type="button" id="btn-backup-json" class="btn-simpan-produk" style="background:#007bff; margin-top:0; margin-bottom:10px;">
         <i class="fa-solid fa-download"></i> Backup Data (JSON)
       </button>
@@ -292,7 +309,7 @@
         <i class="fa-solid fa-upload"></i> Restore Data (JSON)
       </button>
       <hr style="border:none; border-top:1px solid #eee; margin:12px 0 15px;">
-      <p style="font-size:0.85rem; color:#666; margin-bottom:12px;">Hapus seluruh data produk, riwayat, dan laporan dari perangkat ini.</p>
+      <p style="font-size:0.85rem; color:#666; margin-bottom:12px;">Hapus seluruh data produk, riwayat, utang, dan laporan dari perangkat ini.</p>
       <button type="button" id="btn-reset-pabrik" style="background:#ffeaa7; color:#d63031; border:none; padding:12px; width:100%; border-radius:8px; font-weight:bold; cursor:pointer;">
         <i class="fa-solid fa-triangle-exclamation"></i> Reset ke Pengaturan Pabrik
       </button>
@@ -315,6 +332,19 @@
       <div class="modal-body-keranjang" id="isi-keranjang"><p style="text-align:center; color:#888;">Keranjang kosong.</p></div>
       <div class="modal-footer-keranjang">
         <div class="total-keranjang"><span>Total Bayar:</span><span id="total-harga-keranjang">Rp 0</span></div>
+        <div class="metode-bayar-box">
+          <label for="select-metode-bayar">Metode Bayar</label>
+          <select id="select-metode-bayar" class="digital-select">
+            <option value="TUNAI">Tunai</option>
+            <option value="QRIS">QRIS</option>
+            <option value="TRANSFER">Transfer</option>
+            <option value="KREDIT">Kredit / Utang (Kasbon)</option>
+          </select>
+          <div id="grup-pelanggan-kredit" style="display:none; margin-top:10px;">
+            <input type="text" id="input-nama-pelanggan-kredit" placeholder="Nama Pelanggan / No. HP (wajib untuk kredit)">
+            <input type="number" id="input-dp-kredit" min="0" value="0" placeholder="DP / Bayar Awal (Rp)" style="margin-top:8px;">
+          </div>
+        </div>
         <button type="button" class="btn-bayar" id="btn-bayar-sekarang">Bayar Sekarang</button>
       </div>
     </div>
@@ -403,7 +433,7 @@
     <p style="text-align:center;">Terima Kasih Atas Kunjungan Anda!</p>
   </div>
 
-  <script src="script.js"></script>
+  <script src="./script.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

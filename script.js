@@ -18,6 +18,8 @@ let kataKunciKasir = '';
 let kategoriAktifKasir = 'Semua';
 
 function simpanProdukDb() { localStorage.setItem('dataProduk', JSON.stringify(daftarProduk)); }
+function ambilUtang() { return JSON.parse(localStorage.getItem('dataUtang')) || []; }
+function simpanUtang(list) { localStorage.setItem('dataUtang', JSON.stringify(list)); }
 
 function bukaHalaman(targetId, navDipilih = null) {
   document.querySelectorAll('.halaman').forEach(h => h.classList.remove('active'));
@@ -28,7 +30,8 @@ function bukaHalaman(targetId, navDipilih = null) {
   else document.querySelector(`.bottom-nav .nav-item[data-target="${targetId}"]`)?.classList.add('active');
 
   if (targetId === 'halaman-riwayat') renderRiwayatTransaksi();
-  else if (targetId === 'halaman-dasbor') renderDasbor();
+  else if (targetId === 'halaman-dasbor') { renderDasbor(); renderDaftarUtang(); }
+  else if (targetId === 'halaman-utang') renderDaftarUtang();
   else if (targetId === 'halaman-produk' || targetId === 'halaman-kasir') renderDaftarProduk();
 }
 
@@ -39,6 +42,7 @@ window.bukaMenuSidebar = function(targetId) {
   if (targetId === 'halaman-laba-rugi') hitungLaporanLabaRugi();
   else if (targetId === 'halaman-stok-masuk') renderManajemenStok();
   else if (targetId === 'halaman-laporan-penjualan') renderLaporanPenjualan();
+  else if (targetId === 'halaman-utang') renderDaftarUtang();
 };
 
 function renderFilterKategoriKasir() {
@@ -237,13 +241,35 @@ elById('form-kilat-input')?.addEventListener('submit', e => {
   elById('modal-form-kilat')?.classList.remove('show');
 });
 
+const selMetode = elById('select-metode-bayar');
+const grupKredit = elById('grup-pelanggan-kredit');
+const inpNamaKredit = elById('input-nama-pelanggan-kredit');
+const inpDpKredit = elById('input-dp-kredit');
+
+function sinkronFormKredit() {
+  if (!grupKredit || !selMetode) return;
+  grupKredit.style.display = selMetode.value === 'KREDIT' ? 'block' : 'none';
+}
+selMetode?.addEventListener('change', sinkronFormKredit);
+
 elById('btn-bayar-sekarang')?.addEventListener('click', () => {
   if (!keranjangBelanja.length) return alert('Keranjang kosong!');
+  const metode = selMetode?.value || 'TUNAI';
+  let namaPelanggan = '';
+  let dp = 0;
+  let sisaUtang = 0;
+
+  if (metode === 'KREDIT') {
+    namaPelanggan = (inpNamaKredit?.value || '').trim();
+    if (!namaPelanggan) return alert('Isi nama pelanggan untuk transaksi Kredit / Utang!');
+  }
+
   for (const item of keranjangBelanja) {
     if (String(item.kode).startsWith('TMP-') || String(item.kode).startsWith('MANUAL-')) continue;
     const db = daftarProduk.find(p => p.kode === item.kode);
     if (!db || db.stok < item.qty) return alert(`❌ Stok "${item.nama}" tidak cukup.`);
   }
+
   const totalHarga = keranjangBelanja.reduce((s, x) => s + x.harga * x.qty, 0);
   const totalModal = keranjangBelanja.reduce((s, x) => s + (x.beli || 0) * x.qty, 0);
   const totalItem = keranjangBelanja.reduce((s, x) => s + x.qty, 0);
@@ -255,21 +281,97 @@ elById('btn-bayar-sekarang')?.addEventListener('click', () => {
   simpanProdukDb();
   renderDaftarProduk();
 
+  const tanggal = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  if (metode === 'KREDIT') {
+    dp = Math.max(0, Math.min(totalHarga, parseInt(inpDpKredit?.value, 10) || 0));
+    sisaUtang = totalHarga - dp;
+    if (sisaUtang > 0) {
+      const uList = ambilUtang();
+      uList.unshift({
+        id: 'UTG-' + Date.now(),
+        tanggal,
+        pelanggan: namaPelanggan,
+        totalHarga,
+        dp,
+        sisa: sisaUtang,
+        lunas: false,
+        ringkasan: keranjangBelanja.map(x => `${x.nama} (${x.qty}x)`).join(', ')
+      });
+      simpanUtang(uList);
+    }
+  }
+
   transaksiTerakhir = {
-    tanggal: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
-    items: [...keranjangBelanja], totalItem, totalHarga, totalModal
+    tanggal,
+    metodeBayar: metode,
+    pelanggan: namaPelanggan || undefined,
+    dp: metode === 'KREDIT' ? dp : totalHarga,
+    sisaUtang: metode === 'KREDIT' ? sisaUtang : 0,
+    status: metode === 'KREDIT' && sisaUtang > 0 ? 'Belum Lunas' : 'Lunas',
+    items: [...keranjangBelanja],
+    totalItem,
+    totalHarga,
+    totalModal
   };
+
   const rList = JSON.parse(localStorage.getItem('dataRiwayat')) || [];
   rList.unshift(transaksiTerakhir);
   localStorage.setItem('dataRiwayat', JSON.stringify(rList));
 
   keranjangBelanja = [];
+  if (inpNamaKredit) inpNamaKredit.value = '';
+  if (inpDpKredit) inpDpKredit.value = '0';
+  if (selMetode) selMetode.value = 'TUNAI';
+  sinkronFormKredit();
+
   perbaruiTampilanKeranjang();
   elById('modal-keranjang')?.classList.remove('show');
   renderDasbor();
-  elById('teks-sukses-total').innerText = 'Total: Rp ' + formatRupiah(totalHarga);
+  renderDaftarUtang();
+  elById('teks-sukses-total').innerText = metode === 'KREDIT'
+    ? `Kredit (${namaPelanggan}) | Sisa: Rp ${formatRupiah(sisaUtang)}`
+    : `Total (${metode}): Rp ${formatRupiah(totalHarga)}`;
   elById('modal-sukses')?.classList.add('show');
 });
+
+function renderDaftarUtang() {
+  const uList = ambilUtang();
+  const totalSisa = uList.filter(u => !u.lunas).reduce((s, u) => s + (u.sisa || 0), 0);
+
+  const halUtang = elById('halaman-utang');
+  const wadahPenuh = halUtang?.querySelector('#daftar-utang-container');
+  const totalPenuh = halUtang?.querySelector('#total-sisa-utang');
+
+  const halDasbor = elById('halaman-dasbor');
+  const wadahDasbor = halDasbor?.querySelector('#dasbor-utang-container');
+  const totalDasbor = halDasbor?.querySelector('#dasbor-sisa-utang');
+
+  if (totalPenuh) totalPenuh.innerText = 'Sisa: Rp ' + formatRupiah(totalSisa);
+  if (totalDasbor) totalDasbor.innerText = 'Sisa: Rp ' + formatRupiah(totalSisa);
+
+  const buatCard = (u, idx) => `
+    <div class="item-utang-card">
+      <div>
+        <b>${u.pelanggan}</b> <span class="${u.lunas ? 'badge-lunas' : 'badge-utang'}">${u.lunas ? 'Lunas' : 'Belum Lunas'}</span><br>
+        <small style="color:#64748b;">${u.tanggal} • ${u.ringkasan}</small><br>
+        <span style="font-size:0.85rem;">Sisa: <b style="color:${u.lunas ? '#16a34a' : '#d63031'};">Rp ${formatRupiah(u.sisa)}</b></span>
+      </div>
+      ${u.lunas ? '' : `<button type="button" class="btn-lunasi-utang" data-aksi-utang="bayar" data-idx="${idx}">Bayar</button>`}
+    </div>
+  `;
+
+  if (wadahPenuh) {
+    wadahPenuh.innerHTML = uList.length
+      ? uList.map((u, idx) => buatCard(u, idx)).join('')
+      : '<p style="text-align:center; color:#888;">Belum ada catatan utang/kredit.</p>';
+  }
+  if (wadahDasbor) {
+    const aktif = uList.filter(u => !u.lunas).slice(0, 3);
+    wadahDasbor.innerHTML = aktif.length
+      ? aktif.map(u => buatCard(u, uList.findIndex(item => item.id === u.id))).join('')
+      : '<p style="text-align:center; color:#888;">Tidak ada utang aktif.</p>';
+  }
+}
 
 let angkaSekarang = '0', angkaSebelumnya = '', operatorAktif = null, tungguAngkaBaru = false;
 window.tekanKalkulator = function(btn) {
@@ -339,15 +441,22 @@ elById('btn-reset-pabrik')?.addEventListener('click', () => {
 function renderDasbor() {
   const rList = JSON.parse(localStorage.getItem('dataRiwayat')) || [];
   let omset = 0, qty = 0;
-  rList.forEach(t => { if (t.status !== 'Gagal') { omset += t.totalHarga || 0; qty += t.totalItem || 0; } });
+  rList.forEach(t => {
+    if (t.status === 'Gagal') return;
+    if (t.metodeBayar === 'KREDIT') { omset += t.dp || 0; }
+    else { omset += t.totalHarga || 0; }
+    qty += t.totalItem || 0;
+  });
   if (elById('dasbor-pendapatan')) elById('dasbor-pendapatan').innerText = 'Rp ' + formatRupiah(omset);
   if (elById('dasbor-transaksi')) elById('dasbor-transaksi').innerText = rList.length;
   if (elById('dasbor-terjual')) elById('dasbor-terjual').innerText = qty + ' Pcs';
+
   const wr = elById('dasbor-riwayat-container');
   if (!wr) return;
-  wr.innerHTML = rList.length ? rList.slice(0, 3).map(t => `
+  const utama = rList.filter(t => t.metodeBayar !== 'PELUNASAN_KREDIT').slice(0, 3);
+  wr.innerHTML = utama.length ? utama.map(t => `
     <div class="item-riwayat-mini">
-      <div><b>${t.tanggal}</b><br><small>${t.totalItem} Item</small></div>
+      <div><b>${t.tanggal}</b><br><small>${t.totalItem} Item${t.metodeBayar ? ' • ' + t.metodeBayar : ''}</small></div>
       <b style="color:#27ae60;">Rp ${formatRupiah(t.totalHarga)}</b>
     </div>`).join('') : '<p style="text-align:center;">Belum ada transaksi.</p>';
 }
@@ -358,7 +467,10 @@ function renderRiwayatTransaksi() {
   const rList = JSON.parse(localStorage.getItem('dataRiwayat')) || [];
   wr.innerHTML = rList.length ? rList.map((t, i) => `
     <div class="item-riwayat-card">
-      <div><b>${t.tanggal}</b><p style="margin:4px 0 0; font-size:0.85rem;">${t.items.map(x => `${x.nama} (${x.qty}x)`).join(', ')}</p></div>
+      <div>
+        <b>${t.tanggal}</b> ${t.metodeBayar ? `<span class="badge-kategori">${t.metodeBayar}</span>` : ''}
+        <p style="margin:4px 0 0; font-size:0.85rem;">${t.items.map(x => `${x.nama} (${x.qty}x)`).join(', ')}</p>
+      </div>
       <div style="text-align:right;">
         <b style="color:#27ae60;">Rp ${formatRupiah(t.totalHarga)}</b><br>
         <button type="button" class="btn-cetak-struk" data-aksi="print-trx" data-index="${i}">Print</button>
@@ -393,7 +505,11 @@ function renderLaporanPenjualan() {
 function hitungLaporanLabaRugi() {
   const rList = JSON.parse(localStorage.getItem('dataRiwayat')) || [];
   let omset = 0, modal = 0;
-  rList.forEach(t => { if (t.status !== 'Gagal') { omset += t.totalHarga || 0; modal += t.totalModal || 0; } });
+  rList.forEach(t => {
+    if (t.status === 'Gagal') return;
+    omset += t.totalHarga || 0;
+    modal += t.totalModal || 0;
+  });
   if (elById('lr-omset')) elById('lr-omset').innerText = 'Rp ' + formatRupiah(omset);
   if (elById('lr-modal')) elById('lr-modal').innerText = 'Rp ' + formatRupiah(modal);
   if (elById('lr-laba')) elById('lr-laba').innerText = 'Rp ' + formatRupiah(omset - modal);
@@ -421,13 +537,14 @@ function prosesBagikanStrukShare(trx) {
   if (!trx) return;
   const p = JSON.parse(localStorage.getItem('profilToko')) || { nama: 'MINI STORE', footer: 'Terima kasih!' };
   let t = `🧾 *STRUK - ${p.nama}*\n📅 ${trx.tanggal}\n`;
+  if (trx.metodeBayar) t += `💳 Metode: ${trx.metodeBayar}\n`;
+  if (trx.pelanggan) t += `👤 Pelanggan: ${trx.pelanggan} (Sisa: Rp ${formatRupiah(trx.sisaUtang || 0)})\n`;
   trx.items.forEach(i => { t += `▪️ ${i.nama} (${i.qty}x) - Rp ${formatRupiah(i.harga * i.qty)}\n`; });
   t += `*TOTAL: Rp ${formatRupiah(trx.totalHarga)}*\n${p.footer}`;
   if (navigator.share) navigator.share({ title: 'Struk', text: t }).catch(() => {});
   else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
 }
 
-// Search & Filter Kasir
 const inpCari = elById('cari-produk-kasir');
 const btnClearCari = elById('btn-clear-cari-kasir');
 inpCari?.addEventListener('input', function() {
@@ -442,8 +559,39 @@ btnClearCari?.addEventListener('click', () => {
   renderDaftarProduk();
 });
 
-// Tab Kasir (Katalog, Manual, Digital)
 document.addEventListener('click', function(e) {
+  const btnUtang = e.target.closest('[data-aksi-utang="bayar"]');
+  if (btnUtang) {
+    const idx = parseInt(btnUtang.dataset.idx, 10);
+    const uList = ambilUtang();
+    const u = uList[idx];
+    if (!u || u.lunas) return;
+    const input = prompt(`Nominal pembayaran utang ${u.pelanggan} (Sisa Rp ${formatRupiah(u.sisa)}):`, String(u.sisa));
+    if (input === null) return;
+    const bayar = parseInt(input, 10);
+    if (isNaN(bayar) || bayar <= 0) return alert('Nominal tidak valid.');
+    const dibayar = Math.min(u.sisa, bayar);
+    u.sisa -= dibayar;
+    if (u.sisa <= 0) { u.sisa = 0; u.lunas = true; }
+    simpanUtang(uList);
+
+    const rList = JSON.parse(localStorage.getItem('dataRiwayat')) || [];
+    rList.unshift({
+      tanggal: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+      metodeBayar: 'PELUNASAN_KREDIT',
+      status: 'Lunas',
+      items: [{ nama: `Pelunasan Utang - ${u.pelanggan}`, kode: u.id, harga: dibayar, beli: 0, qty: 1 }],
+      totalItem: 1,
+      totalHarga: dibayar,
+      totalModal: 0
+    });
+    localStorage.setItem('dataRiwayat', JSON.stringify(rList));
+    renderDaftarUtang();
+    renderDasbor();
+    renderRiwayatTransaksi();
+    return alert(`✔️ Pembayaran Rp ${formatRupiah(dibayar)} tercatat.`);
+  }
+
   const tabBtn = e.target.closest('#btn-katalog, #btn-kalkulator, #btn-digital');
   if (tabBtn) {
     const map = { 'btn-katalog': 'konten-katalog', 'btn-kalkulator': 'konten-kalkulator', 'btn-digital': 'konten-digital' };
@@ -511,7 +659,6 @@ elById('btn-print-action')?.addEventListener('click', () => window.print());
 elById('btn-modal-cetak-struk')?.addEventListener('click', () => prosesCetakStrukObj(transaksiTerakhir));
 elById('btn-modal-bagikan-struk')?.addEventListener('click', () => prosesBagikanStrukShare(transaksiTerakhir));
 
-// Form Digital (Pulsa, PLN, Tarik/Setor Tunai, E-Wallet)
 const selJenis = elById('digital-jenis');
 const inpTujuan = elById('digital-tujuan');
 const inpNominal = elById('digital-nominal');
@@ -560,6 +707,7 @@ elById('form-digital')?.addEventListener('submit', e => {
 
   const trx = {
     tanggal: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+    metodeBayar: 'DIGITAL',
     status,
     items: [{ nama: `${mapLabel[j]} - ${tujuan}${catatan ? ' (' + catatan + ')' : ''} [${status}]`, kode: 'DIG-' + Date.now(), harga: bayar, beli: isTunai ? 0 : modal, qty: 1 }],
     totalItem: status === 'Gagal' ? 0 : 1,
@@ -578,12 +726,13 @@ elById('form-digital')?.addEventListener('submit', e => {
   elById('modal-sukses')?.classList.add('show');
 });
 
-// Backup & Restore JSON
 elById('btn-backup-json')?.addEventListener('click', () => {
   const payload = {
-    app: 'MINI_STORE_POS', waktuBackup: new Date().toISOString(),
+    app: 'MINI_STORE_POS',
+    waktuBackup: new Date().toISOString(),
     dataProduk: JSON.parse(localStorage.getItem('dataProduk')) || [],
     dataRiwayat: JSON.parse(localStorage.getItem('dataRiwayat')) || [],
+    dataUtang: ambilUtang(),
     profilToko: JSON.parse(localStorage.getItem('profilToko')) || null
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -602,10 +751,13 @@ inpRestore?.addEventListener('change', function() {
   r.onload = ev => {
     try {
       const d = JSON.parse(ev.target.result);
-      if (!Array.isArray(d.dataProduk) && !Array.isArray(d.dataRiwayat)) return alert('❌ Format JSON tidak sesuai.');
+      if (!Array.isArray(d.dataProduk) && !Array.isArray(d.dataRiwayat) && !Array.isArray(d.dataUtang)) {
+        return alert('❌ Format JSON tidak sesuai.');
+      }
       if (!confirm('Pulihkan data dari file JSON? Data saat ini akan diganti.')) return;
       if (Array.isArray(d.dataProduk)) localStorage.setItem('dataProduk', JSON.stringify(d.dataProduk));
       if (Array.isArray(d.dataRiwayat)) localStorage.setItem('dataRiwayat', JSON.stringify(d.dataRiwayat));
+      if (Array.isArray(d.dataUtang)) localStorage.setItem('dataUtang', JSON.stringify(d.dataUtang));
       if (d.profilToko) localStorage.setItem('profilToko', JSON.stringify(d.profilToko));
       alert('✔️ Data berhasil dipulihkan!'); location.reload();
     } catch (_) { alert('❌ File JSON rusak.'); }
@@ -617,4 +769,6 @@ muatProfilToko();
 renderDaftarProduk();
 perbaruiTampilanKeranjang();
 renderDasbor();
+renderDaftarUtang();
+sinkronFormKredit();
 sinkronDigital();
