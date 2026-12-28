@@ -1,3 +1,17 @@
+/* ============================================================================
+   MINI STORE POS (DSE CIDAUN) — STYLE.CSS LENGKAP
+   Patokan edit cepat:
+   - [THEME]     : Variabel warna & reset dasar
+   - [HEADER]    : Header atas & drawer sidebar
+   - [LAYOUT]    : Kontainer halaman, kartu dasbor, & form
+   - [KASIR]     : Tab, search, chip kategori, grid katalog, kalkulator, digital
+   - [RIWAYAT]   : Filter metode bayar, pill rekap, popup aksi, & edit harga struk
+   - [UTANG]     : Kartu utang & scope visibilitas (Dasbor & #halaman-utang)
+   - [NAV-MODAL] : Bottom nav (safe-area) & bottom sheet modal
+   - [PRINT]     : Aturan cetak thermal 58mm (SELALU di paling bawah)
+============================================================================ */
+
+/* --- [THEME] --- */
 :root {
   --bg-app: #f1f5f9;
   --surface: #ffffff;
@@ -20,14 +34,13 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* --- [HEADER] --- */
 .top-header {
   position: fixed;
   top: 0; left: 0; right: 0;
   height: 62px;
   background: var(--surface);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px;
   border-bottom: 1px solid var(--border-soft);
   box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
@@ -45,10 +58,7 @@ body {
 }
 
 .sidebar-checkbox { display: none; }
-.sidebar-overlay {
-  display: none; position: fixed; inset: 0;
-  background: rgba(0,0,0,0.45); z-index: 950;
-}
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; }
 .sidebar-menu {
   position: fixed; top: 0; left: -280px; width: 280px; height: 100%;
   background: var(--surface); z-index: 1000; transition: left 0.25s ease;
@@ -66,6 +76,7 @@ body {
 }
 .sidebar-links a:hover { background: #f4f6f9; }
 
+/* --- [LAYOUT] --- */
 .main-content { display: none; padding: 78px 14px 118px; max-width: 720px; margin: 0 auto; }
 .main-content.active { display: block; }
 .header-halaman { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
@@ -127,8 +138,8 @@ body {
 .btn-edit-produk { background: #f59e0b; }
 .btn-hapus-produk { background: #ef4444; }
 .btn-tambah-stok { border: 0; border-radius: 9px; background: #27ae60; color: #fff; padding: 9px 12px; font-weight: 700; cursor: pointer; }
-.btn-cetak-struk { border: 0; border-radius: 7px; background: #e0f2fe; color: #0369a1; padding: 5px 10px; font-weight: 700; cursor: pointer; }
 
+/* --- [KASIR] --- */
 .kasir-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .btn-scan-kasir { width: 40px; height: 40px; border: 0; border-radius: 11px; background: #007bff; color: #fff; font-size: 1rem; cursor: pointer; }
 .btn-keranjang-atas {
@@ -210,7 +221,55 @@ body {
 .laporan-box p { margin: 0; font-size: 0.85rem; }
 .laporan-box h3 { margin: 6px 0 0; font-size: 1.4rem; }
 
-/* Metode Bayar & Utang (Hanya di Dasbor & Halaman Utang) */
+/* --- [RIWAYAT] --- */
+.riwayat-filter-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.riwayat-ringkasan-metode { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.riwayat-ringkasan-metode::-webkit-scrollbar { display: none; }
+.pill-metode { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; white-space: nowrap; font-size: 0.8rem; }
+.pill-metode b { color: #0f172a; }
+
+.item-riwayat-card { cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
+.item-riwayat-card:active { transform: scale(0.985); border-color: #007bff; }
+
+.aksi-riwayat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+.aksi-riwayat-btn {
+  border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 14px;
+  padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px;
+  font-weight: 700; font-size: 0.8rem; color: #0f172a; cursor: pointer;
+}
+.aksi-riwayat-btn i { font-size: 1.3rem; }
+.aksi-riwayat-btn.aksi-hapus { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+
+.detail-riwayat-box, .struk-box-ui {
+  background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 14px;
+  padding: 14px; font-size: 0.88rem;
+}
+.detail-riwayat-row, .struk-item-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid #e2e8f0;
+}
+.detail-riwayat-row:last-child, .struk-item-row:last-child { border-bottom: 0; }
+.struk-ui-header { text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 10px; }
+.struk-ui-header h4 { margin: 0; font-size: 1rem; }
+.struk-edit-harga-grup { display: flex; align-items: center; gap: 6px; }
+.struk-input-harga {
+  width: 96px; min-height: 36px; padding: 6px 8px; border: 1px solid #cbd5e1;
+  border-radius: 8px; font-size: 0.85rem; font-weight: 700; text-align: right; background: #fff;
+}
+.btn-simpan-harga-struk {
+  border: 0; border-radius: 8px; background: #007bff; color: #fff;
+  padding: 8px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.struk-ui-total {
+  display: flex; justify-content: space-between; font-size: 1rem; font-weight: 800;
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;
+}
+.struk-kredit-meta {
+  margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;
+  font-size: 0.84rem; color: #334155; display: flex; justify-content: space-between; gap: 8px;
+}
+
+/* --- [UTANG] --- */
 .metode-bayar-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
 .metode-bayar-box label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; color: #334155; }
 .item-utang-card {
@@ -227,7 +286,7 @@ main:not(#halaman-dasbor):not(#halaman-utang) #daftar-utang-container {
   display: none !important;
 }
 
-/* Bottom Nav */
+/* --- [NAV-MODAL] --- */
 .bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0;
   min-height: 76px;
@@ -259,6 +318,7 @@ main:not(#halaman-dasbor):not(#halaman-utang) #daftar-utang-container {
 .stiker-label-preview { border: 1px dashed #94a3b8; padding: 14px; border-radius: 12px; text-align: center; margin-bottom: 12px; width: 100%; max-width: 300px; }
 .struk-thermal-preview { display: none; }
 
+/* --- [PRINT] --- */
 @media print {
   body * { visibility: hidden; }
   #area-cetak-struk, #area-cetak-struk * { visibility: visible; }

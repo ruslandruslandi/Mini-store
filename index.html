@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <!-- [HEAD] Meta, PWA Manifest, Icon, Stylesheet, & Library Scanner/Barcode -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Aplikasi Kasir Pintar</title>
@@ -13,6 +14,7 @@
 </head>
 <body>
 
+  <!-- [HEADER & SIDEBAR] Top bar + Menu Toko -->
   <input type="checkbox" id="sidebar-toggle" class="sidebar-checkbox">
 
   <header class="top-header">
@@ -40,7 +42,7 @@
     </ul>
   </nav>
 
-  <!-- Halaman Dasbor -->
+  <!-- [HAL-DASBOR] Ringkasan omset, aksi cepat, transaksi terakhir, & utang aktif -->
   <main class="main-content halaman" id="halaman-dasbor">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Dasbor Toko</h2>
@@ -83,7 +85,7 @@
     </div>
   </main>
 
-  <!-- Halaman Produk -->
+  <!-- [HAL-PRODUK] Daftar inventaris produk -->
   <main class="main-content halaman" id="halaman-produk">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Inventaris Produk</h2>
@@ -92,7 +94,7 @@
     <div id="daftar-produk-container"></div>
   </main>
 
-  <!-- Halaman Tambah / Edit Produk -->
+  <!-- [HAL-FORM-PRODUK] Tambah & edit produk permanen -->
   <main class="main-content halaman" id="halaman-tambah-produk">
     <div class="form-container">
       <h2 id="judul-form-produk">Tambah Produk Baru</h2>
@@ -116,7 +118,7 @@
     </div>
   </main>
 
-  <!-- Halaman Kasir -->
+  <!-- [HAL-KASIR] Tab Katalog, Manual, & Digital -->
   <main class="main-content halaman active" id="halaman-kasir">
     <div class="kasir-header">
       <div style="display:flex; align-items:center; gap:8px;">
@@ -133,6 +135,7 @@
       <button type="button" class="tab-btn" id="btn-digital"><i class="fa-solid fa-bolt"></i> Digital</button>
     </div>
 
+    <!-- Tab Katalog -->
     <div class="content-section active" id="konten-katalog">
       <div class="kasir-filter-bar">
         <div class="search-box-kasir">
@@ -147,6 +150,7 @@
       <div class="product-grid" id="grid-katalog-kasir"></div>
     </div>
 
+    <!-- Tab Manual -->
     <div class="content-section" id="konten-kalkulator">
       <div class="kalkulator-layar">
         <p class="label-total">Hitung Manual (Rp)</p><h1 class="angka-total">0</h1>
@@ -179,6 +183,7 @@
       </div>
     </div>
 
+    <!-- Tab Digital -->
     <div class="content-section" id="konten-digital">
       <div class="form-container digital-card">
         <h3 style="margin-top:0; color:#007bff; font-size:1.05rem;">
@@ -240,16 +245,28 @@
     </div>
   </main>
 
-  <!-- Halaman Riwayat -->
+  <!-- [HAL-RIWAYAT] Rekap metode bayar, chip filter, & daftar transaksi -->
   <main class="main-content halaman" id="halaman-riwayat">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Riwayat Transaksi</h2>
       <button type="button" id="btn-hapus-riwayat" style="background:#ffeaa7; color:#d63031; border:none; padding:6px 12px; border-radius:8px; font-weight:bold; cursor:pointer;"><i class="fa-solid fa-trash"></i> Hapus Semua</button>
     </div>
+    <div class="riwayat-filter-wrap">
+      <div class="riwayat-ringkasan-metode" id="ringkasan-metode-riwayat"></div>
+      <div class="filter-kategori-list" id="filter-metode-riwayat">
+        <button type="button" class="chip-kategori active" data-filter-metode="SEMUA">Semua</button>
+        <button type="button" class="chip-kategori" data-filter-metode="TUNAI">Tunai</button>
+        <button type="button" class="chip-kategori" data-filter-metode="QRIS">QRIS</button>
+        <button type="button" class="chip-kategori" data-filter-metode="TRANSFER">Transfer</button>
+        <button type="button" class="chip-kategori" data-filter-metode="KREDIT">Kredit</button>
+        <button type="button" class="chip-kategori" data-filter-metode="DIGITAL">Digital</button>
+        <button type="button" class="chip-kategori" data-filter-metode="PELUNASAN_KREDIT">Pelunasan</button>
+      </div>
+    </div>
     <div id="daftar-riwayat-container"></div>
   </main>
 
-  <!-- Halaman Khusus Utang Pelanggan (Menu Toko) -->
+  <!-- [HAL-UTANG] Daftar lengkap utang / kasbon pelanggan -->
   <main class="main-content halaman" id="halaman-utang">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Utang Pelanggan</h2>
@@ -258,7 +275,7 @@
     <div id="daftar-utang-container"></div>
   </main>
 
-  <!-- Halaman Laporan Penjualan -->
+  <!-- [HAL-LAPORAN] Penjualan, Laba Rugi, & Stok Masuk -->
   <main class="main-content halaman" id="halaman-laporan-penjualan">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Laporan Penjualan</h2></div>
     <div class="laporan-card-container">
@@ -271,7 +288,6 @@
     </div>
   </main>
 
-  <!-- Halaman Laporan Laba Rugi -->
   <main class="main-content halaman" id="halaman-laba-rugi">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Laporan Laba Rugi</h2></div>
     <div class="laporan-card-container">
@@ -281,13 +297,12 @@
     </div>
   </main>
 
-  <!-- Halaman Stok Masuk -->
   <main class="main-content halaman" id="halaman-stok-masuk">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Manajemen Stok</h2></div>
     <div id="daftar-stok-container"></div>
   </main>
 
-  <!-- Halaman Pengaturan -->
+  <!-- [HAL-PENGATURAN] Profil toko, Backup/Restore JSON, & Reset Pabrik -->
   <main class="main-content halaman" id="halaman-pengaturan">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Pengaturan Toko</h2></div>
     <div class="form-container" style="margin-bottom:20px;">
@@ -316,7 +331,7 @@
     </div>
   </main>
 
-  <!-- Navigasi Bawah -->
+  <!-- [BOTTOM-NAV] Navigasi utama 5 menu -->
   <nav class="bottom-nav">
     <a href="#" class="nav-item" data-target="halaman-dasbor"><i class="fa-solid fa-chart-pie"></i><span>Dasbor</span></a>
     <a href="#" class="nav-item" data-target="halaman-produk"><i class="fa-solid fa-box"></i><span>Produk</span></a>
@@ -325,7 +340,7 @@
     <a href="#" class="nav-item" data-target="halaman-pengaturan"><i class="fa-solid fa-gear"></i><span>Pengaturan</span></a>
   </nav>
 
-  <!-- Modal-modal -->
+  <!-- [MODALS-KASIR] Keranjang, Scanner, Kilat, Stiker, & Sukses -->
   <div class="modal-overlay" id="modal-keranjang">
     <div class="modal-content-bawah">
       <div class="modal-header"><h3>Keranjang Belanja</h3><button type="button" id="btn-tutup-keranjang">&times;</button></div>
@@ -419,6 +434,125 @@
     </div>
   </div>
 
+  <!-- [MODALS-RIWAYAT] Popup aksi, preview & edit harga struk, detail, & edit transaksi -->
+  <div class="modal-overlay" id="modal-aksi-riwayat">
+    <div class="modal-content-bawah">
+      <div class="modal-header">
+        <div>
+          <h3 id="aksi-riwayat-judul">Aksi Transaksi</h3>
+          <small id="aksi-riwayat-sub" style="color:#64748b;"></small>
+        </div>
+        <button type="button" id="btn-tutup-aksi-riwayat">&times;</button>
+      </div>
+      <div class="aksi-riwayat-grid">
+        <button type="button" class="aksi-riwayat-btn" id="btn-aksi-print">
+          <i class="fa-solid fa-print" style="color:#0284c7;"></i>
+          <span>Cetak Struk</span>
+        </button>
+        <button type="button" class="aksi-riwayat-btn" id="btn-aksi-tampil-struk">
+          <i class="fa-solid fa-receipt" style="color:#7c3aed;"></i>
+          <span>Tampilkan Struk</span>
+        </button>
+        <button type="button" class="aksi-riwayat-btn" id="btn-aksi-detail">
+          <i class="fa-solid fa-circle-info" style="color:#007bff;"></i>
+          <span>Detail Transaksi</span>
+        </button>
+        <button type="button" class="aksi-riwayat-btn" id="btn-aksi-edit">
+          <i class="fa-solid fa-pen-to-square" style="color:#d97706;"></i>
+          <span>Edit</span>
+        </button>
+        <button type="button" class="aksi-riwayat-btn" id="btn-aksi-share">
+          <i class="fa-solid fa-share-nodes" style="color:#16a34a;"></i>
+          <span>Bagikan</span>
+        </button>
+        <button type="button" class="aksi-riwayat-btn aksi-hapus" id="btn-aksi-hapus">
+          <i class="fa-solid fa-trash" style="color:#dc2626;"></i>
+          <span>Hapus</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-preview-struk">
+    <div class="modal-content-bawah">
+      <div class="modal-header">
+        <h3>Struk Transaksi</h3>
+        <button type="button" id="btn-tutup-preview-struk">&times;</button>
+      </div>
+      <div id="isi-preview-struk" class="struk-box-ui"></div>
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button type="button" id="btn-preview-cetak" class="btn-bayar" style="background:#007bff;">
+          <i class="fa-solid fa-print"></i> Print
+        </button>
+        <button type="button" id="btn-preview-share" class="btn-bayar" style="background:#16a34a;">
+          <i class="fa-brands fa-whatsapp"></i> Bagikan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-detail-riwayat">
+    <div class="modal-content-bawah">
+      <div class="modal-header">
+        <h3>Detail Transaksi</h3>
+        <button type="button" id="btn-tutup-detail-riwayat">&times;</button>
+      </div>
+      <div id="isi-detail-riwayat" class="detail-riwayat-box"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-edit-riwayat">
+    <div class="modal-content-bawah">
+      <div class="modal-header">
+        <h3>Edit Transaksi</h3>
+        <button type="button" id="btn-tutup-edit-riwayat">&times;</button>
+      </div>
+      <form id="form-edit-riwayat">
+        <div class="form-group">
+          <label for="edit-trx-metode">Metode Bayar</label>
+          <select id="edit-trx-metode" class="digital-select">
+            <option value="TUNAI">TUNAI</option>
+            <option value="QRIS">QRIS</option>
+            <option value="TRANSFER">TRANSFER</option>
+            <option value="KREDIT">KREDIT</option>
+            <option value="DIGITAL">DIGITAL</option>
+            <option value="PELUNASAN_KREDIT">PELUNASAN_KREDIT</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit-trx-status">Status</label>
+          <select id="edit-trx-status" class="digital-select">
+            <option value="Lunas">Lunas</option>
+            <option value="Sukses">Sukses</option>
+            <option value="Pending">Pending</option>
+            <option value="Belum Lunas">Belum Lunas</option>
+            <option value="Gagal">Gagal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit-trx-pelanggan">Nama Pelanggan (Opsional)</label>
+          <input type="text" id="edit-trx-pelanggan" placeholder="Kosongkan jika bukan kredit">
+        </div>
+        <div class="digital-grid-2">
+          <div class="form-group">
+            <label for="edit-trx-dp">DP / Bayar Awal (Rp)</label>
+            <input type="number" id="edit-trx-dp" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label for="edit-trx-sisa">Sisa Utang (Rp)</label>
+            <input type="number" id="edit-trx-sisa" min="0" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-trx-total">Total Transaksi (Rp)</label>
+          <input type="number" id="edit-trx-total" min="0" required>
+        </div>
+        <button type="submit" class="btn-simpan-produk" style="background:#007bff;">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- [PRINT-STRUK] Area khusus cetak thermal 58mm -->
   <div class="struk-thermal-preview" id="area-cetak-struk">
     <div class="struk-header">
       <h3>MINI STORE</h3>
