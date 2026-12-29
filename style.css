@@ -4,7 +4,7 @@
    - [THEME]     : Variabel warna, reset dasar, & typography
    - [HEADER]    : Header atas & drawer sidebar
    - [LAYOUT]    : Kontainer halaman, kartu dasbor, & form
-   - [KASIR]     : Tab, search, chip kategori, grid katalog + Direct Counter, kalkulator, digital
+   - [KASIR]     : Tab, search, chip kategori, list view ala Kasir Pintar + Manual Input
    - [QUICK-CART]: Floating Bar Keranjang di atas Bottom Nav (Z-Index Aman)
    - [RIWAYAT]   : Filter metode bayar, pill rekap, popup aksi, & edit harga struk
    - [UTANG]     : Kartu utang & scope visibilitas
@@ -142,23 +142,54 @@ body {
 .btn-hapus-produk { background: #ef4444; }
 .btn-tambah-stok { border: 0; border-radius: 9px; background: #27ae60; color: #fff; padding: 9px 12px; font-weight: 700; cursor: pointer; }
 
-/* --- [KASIR & DIRECT COUNTER] --- */
+/* --- [KASIR: PERBAIKAN TAB & KONTEN TERPISAH] --- */
 .kasir-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .btn-scan-kasir { width: 40px; height: 40px; border: 0; border-radius: 11px; background: #007bff; color: #fff; font-size: 1rem; cursor: pointer; }
 
 .tab-container {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-  background: #e2e8f0; padding: 4px; border-radius: 14px; margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-soft);
 }
-.tab-btn {
-  min-height: 42px; border: 0; background: transparent; padding: 10px 8px; border-radius: 10px;
-  font-weight: 700; color: #475569; cursor: pointer; font-size: 0.88rem;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-}
-.tab-btn.active { background: #fff; color: var(--brand-dark); border: 1px solid rgba(0,123,255,0.16); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
-#halaman-kasir .content-section { display: none; }
-#halaman-kasir .content-section.active { display: block; }
+.tab-btn {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+  background: #ffffff;
+  color: #007bff;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.12);
+  border: 1px solid rgba(0, 123, 255, 0.1);
+}
+
+/* Sembunyikan semua section secara mutlak jika tidak memiliki class active */
+#halaman-kasir .content-section {
+  display: none !important;
+}
+
+#halaman-kasir .content-section.active {
+  display: block !important;
+}
 
 .kasir-filter-bar { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
 .search-box-kasir {
@@ -175,44 +206,166 @@ body {
 .chip-kategori { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .chip-kategori.active { background: #007bff; border-color: #007bff; color: #fff; }
 
-.product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.product-card {
-  background: var(--surface); border-radius: 16px; padding: 12px;
-  border: 1px solid var(--border-soft); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-  display: flex; flex-direction: column; gap: 6px; cursor: pointer;
-  position: relative;
-  transition: transform 0.12s ease, border-color 0.12s ease;
+/* --- [KASIR: LIST VIEW ALA KASIR PINTAR & MANUAL INPUT] --- */
+.product-list-kasir {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
 }
-.product-card.selected {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 1px var(--brand), 0 4px 12px rgba(0, 123, 255, 0.08);
-}
-.product-img { height: 68px; border-radius: 12px; background: #eff6ff; color: #007bff; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; }
-.product-name { margin: 2px 0; font-size: 0.95rem; font-weight: 600; }
-.product-price { margin: 0 0 8px; color: var(--ok); font-weight: 800; font-size: 0.9rem; }
 
-/* Wrapper Aksi dan Direct Counter */
-.product-action-wrapper { margin-top: auto; width: 100%; }
-.btn-add-product {
-  width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px;
-  background: #f8fafc; color: #007bff; font-size: 0.85rem; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+.product-list-item {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
   transition: all 0.15s ease;
 }
-.btn-add-product:hover { background: #eff6ff; border-color: var(--brand); }
 
-.direct-counter {
-  display: flex; align-items: center; justify-content: space-between;
-  width: 100%; background: #eff6ff; border: 1px solid var(--brand);
-  border-radius: 10px; overflow: hidden; height: 34px;
+.product-list-item.selected {
+  border-color: #007bff;
+  background: #f0f7ff;
+  box-shadow: 0 2px 8px rgba(0, 123, 255, 0.08);
 }
-.counter-btn {
-  width: 34px; height: 100%; border: 0; background: transparent;
-  color: #007bff; font-size: 1.1rem; font-weight: 700; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+
+.product-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
-.counter-btn:active { background: rgba(0, 123, 255, 0.1); }
-.counter-value { font-size: 0.95rem; font-weight: 800; color: #007bff; }
+
+.product-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge-kategori-mini {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.badge-sku-mini {
+  font-size: 0.68rem;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.product-item-title {
+  margin: 2px 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-item-price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-item-price {
+  color: #16a34a;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.product-item-stock {
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.product-item-action {
+  flex-shrink: 0;
+}
+
+.btn-add-list {
+  background: #ffffff;
+  border: 1px solid #007bff;
+  color: #007bff;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.btn-add-list:active {
+  background: #007bff;
+  color: #ffffff;
+}
+
+/* Direct Counter Horizontal dengan Input Ketik Manual */
+.list-direct-counter {
+  display: flex;
+  align-items: center;
+  border: 1px solid #007bff;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 32px;
+}
+
+.list-counter-btn {
+  width: 30px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #007bff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.list-counter-btn:active {
+  background: rgba(0, 123, 255, 0.1);
+}
+
+.list-counter-input {
+  width: 44px;
+  height: 100%;
+  border: 0;
+  border-left: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
+  background: #ffffff;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #007bff;
+  padding: 0;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.list-counter-input::-webkit-outer-spin-button,
+.list-counter-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 
 /* Kalkulator & Digital */
 .kalkulator-layar { background: #1e293b; color: #fff; padding: 16px; border-radius: 14px; text-align: right; margin-bottom: 12px; }

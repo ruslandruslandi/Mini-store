@@ -5,8 +5,8 @@
    PATOKAN NAVIGASI & BLOK KODE:
    - [DB]        : Helper format angka & akses localStorage
    - [NAV]       : Navigasi halaman, active state bottom-nav, & menu sidebar
-   - [KATALOG]   : Kategori, pencarian produk, & CRUD inventaris + Direct Counter
-   - [KERANJANG] : Direct Counter, Floating Quick-Cart Bar, & checkout
+   - [KATALOG]   : Kategori, pencarian produk, & List View ala Kasir Pintar + Manual Input
+   - [KERANJANG] : Direct Counter, Input Manual Qty, Floating Quick-Cart Bar, & checkout
    - [KALKULATOR]: Hitung manual & tambah manual ke keranjang
    - [DIGITAL]   : Transaksi Pulsa/Data, PLN, Tarik/Setor Tunai, E-Wallet
    - [UTANG]     : Pengelolaan utang pelanggan di Dasbor & halaman Utang + pelunasan
@@ -102,7 +102,7 @@ window.bukaMenuSidebar = function(targetId) {
   else if (targetId === 'halaman-utang') renderDaftarUtang();
 };
 
-/* --- [KATALOG] FILTER, PENCARIAN, & CRUD PRODUK --- */
+/* --- [KATALOG] FILTER, PENCARIAN, & LIST VIEW ALA KASIR PINTAR --- */
 function renderFilterKategoriKasir() {
   const wadah = elById('filter-kategori-kasir');
   if (!wadah) return;
@@ -125,7 +125,7 @@ function renderDaftarProduk() {
 
   if (daftarProduk.length === 0) {
     if (wadahList) wadahList.innerHTML = '<p style="text-align:center; color:#888;">Inventaris kosong.</p>';
-    if (wadahKatalog) wadahKatalog.innerHTML = '<p style="text-align:center; grid-column:1/-1; color:#888;">Katalog Kosong</p>';
+    if (wadahKatalog) wadahKatalog.innerHTML = '<p style="text-align:center; color:#888; padding:20px 0;">Katalog Kosong</p>';
     return;
   }
 
@@ -155,27 +155,34 @@ function renderDaftarProduk() {
 
     const cocokKat = kategoriAktifKasir === 'Semua' || kat === kategoriAktifKasir;
     const cocokQ = !q || String(p.nama).toLowerCase().includes(q) || String(p.kode).toLowerCase().includes(q);
+    
     if (wadahKatalog && cocokKat && cocokQ) {
-      // Cek apakah produk ini ada di keranjang
       const itemDiKeranjang = keranjangBelanja.find(x => x.kode === p.kode);
       const qty = itemDiKeranjang ? itemDiKeranjang.qty : 0;
       const isSelected = qty > 0 ? 'selected' : '';
 
       htmlKatalog += `
-        <div class="product-card ${isSelected}" data-index="${i}">
-          <div class="product-img">${p.nama.charAt(0).toUpperCase()}</div>
-          <span class="badge-kategori">${kat}</span>
-          <h4 class="product-name">${p.nama}</h4>
-          <p class="product-price">Rp ${formatRupiah(p.jual)} (Stok: ${p.stok})</p>
-          <div class="product-action-wrapper">
+        <div class="product-list-item ${isSelected}" data-index="${i}">
+          <div class="product-item-info">
+            <div class="product-item-meta">
+              <span class="badge-kategori-mini">${kat}</span>
+              <span class="badge-sku-mini">${p.kode}</span>
+            </div>
+            <h4 class="product-item-title">${p.nama}</h4>
+            <div class="product-item-price-row">
+              <span class="product-item-price">Rp ${formatRupiah(p.jual)}</span>
+              <span class="product-item-stock">• Stok: ${p.stok}</span>
+            </div>
+          </div>
+          <div class="product-item-action">
             ${qty > 0 ? `
-              <div class="direct-counter">
-                <button type="button" class="counter-btn btn-counter-min" data-counter-min="${i}"><i class="fa-solid fa-minus"></i></button>
-                <span class="counter-value">${qty}</span>
-                <button type="button" class="counter-btn btn-counter-plus" data-counter-plus="${i}"><i class="fa-solid fa-plus"></i></button>
+              <div class="list-direct-counter">
+                <button type="button" class="list-counter-btn" data-counter-min="${i}"><i class="fa-solid fa-minus"></i></button>
+                <input type="number" class="list-counter-input" data-counter-input="${i}" value="${qty}" min="0" max="${p.stok}">
+                <button type="button" class="list-counter-btn" data-counter-plus="${i}"><i class="fa-solid fa-plus"></i></button>
               </div>
             ` : `
-              <button type="button" class="btn-add-product" data-add-first="${i}">
+              <button type="button" class="btn-add-list" data-add-first="${i}">
                 <i class="fa-solid fa-plus"></i> Tambah
               </button>
             `}
@@ -185,7 +192,7 @@ function renderDaftarProduk() {
   });
 
   if (wadahList) wadahList.innerHTML = htmlList;
-  if (wadahKatalog) wadahKatalog.innerHTML = htmlKatalog || '<p style="text-align:center; grid-column:1/-1; color:#888;">Produk tidak ditemukan.</p>';
+  if (wadahKatalog) wadahKatalog.innerHTML = htmlKatalog || '<p style="text-align:center; color:#888; padding:20px 0;">Produk tidak ditemukan.</p>';
 }
 
 elById('form-produk')?.addEventListener('submit', e => {
@@ -209,7 +216,7 @@ elById('btn-buat-barcode')?.addEventListener('click', () => {
   elById('input-barcode').value = 'SKU-' + Math.floor(1000000000 + Math.random() * 9000000000);
 });
 
-/* --- [KERANJANG] DIRECT COUNTER, FLOATING QUICK-CART BAR, & CHECKOUT --- */
+/* --- [KERANJANG] DIRECT COUNTER, INPUT MANUAL QTY, FLOATING QUICK-CART BAR, & CHECKOUT --- */
 function tambahKeKeranjangByIndeks(idx) {
   const p = daftarProduk[idx];
   if (!p) return;
@@ -222,7 +229,7 @@ function tambahKeKeranjangByIndeks(idx) {
     keranjangBelanja.push({ nama: p.nama, kode: p.kode, harga: p.jual, beli: p.beli || 0, qty: 1 });
   }
   perbaruiTampilanKeranjang();
-  renderDaftarProduk(); // Update visual kartu produk
+  renderDaftarProduk();
 }
 
 function ubahQty(idx, delta) {
@@ -233,7 +240,7 @@ function ubahQty(idx, delta) {
   item.qty += delta;
   if (item.qty <= 0) keranjangBelanja.splice(idx, 1);
   perbaruiTampilanKeranjang();
-  renderDaftarProduk(); // Update visual kartu produk
+  renderDaftarProduk();
 }
 
 function updateVisibilitasFloatingCart() {
@@ -279,6 +286,49 @@ function perbaruiTampilanKeranjang() {
 
   updateVisibilitasFloatingCart();
 }
+
+// Event handler untuk input angka manual langsung di list produk
+document.addEventListener('change', function(e) {
+  const inp = e.target.closest('[data-counter-input]');
+  if (inp) {
+    const idx = parseInt(inp.dataset.counterInput, 10);
+    const p = daftarProduk[idx];
+    if (!p) return;
+
+    let val = parseInt(inp.value, 10);
+
+    if (isNaN(val) || val <= 0) {
+      const kIdx = keranjangBelanja.findIndex(x => x.kode === p.kode);
+      if (kIdx > -1) keranjangBelanja.splice(kIdx, 1);
+    } else {
+      if (val > p.stok) {
+        alert(`❌ Stok maksimal hanya ${p.stok}!`);
+        val = p.stok;
+      }
+      const kIdx = keranjangBelanja.findIndex(x => x.kode === p.kode);
+      if (kIdx > -1) {
+        keranjangBelanja[kIdx].qty = val;
+      } else {
+        keranjangBelanja.push({ nama: p.nama, kode: p.kode, harga: p.jual, beli: p.beli || 0, qty: val });
+      }
+    }
+    perbaruiTampilanKeranjang();
+    renderDaftarProduk();
+  }
+});
+
+// Auto-select text saat input diklik agar langsung siap diketik tanpa backspace
+document.addEventListener('focusin', function(e) {
+  const inp = e.target.closest('[data-counter-input]');
+  if (inp) inp.select();
+});
+
+document.addEventListener('keydown', function(e) {
+  const inp = e.target.closest('[data-counter-input]');
+  if (inp && e.key === 'Enter') {
+    inp.blur();
+  }
+});
 
 // Scanner barcode produk & kasir
 let scannerProduk = null, scannerKasir = null;
@@ -471,7 +521,7 @@ elById('btn-tambah-manual-keranjang')?.addEventListener('click', () => {
   tekanKalkulator('AC');
 });
 
-/* --- [DIGITAL] PULSA, PLN, TARIK/SETOR TUNAI, E-WALLET --- */
+/* --- [DIGITAL] PULSA, PLN, TARIK/SETOR TUNAI, EWALET --- */
 const selJenis = elById('digital-jenis');
 const inpTujuan = elById('digital-tujuan');
 const inpNominal = elById('digital-nominal');
@@ -992,15 +1042,6 @@ document.addEventListener('click', function(e) {
     return;
   }
 
-  // 5. Klik seluruh area product-card (opsional agar user nyaman)
-  const cardProduk = e.target.closest('.product-card');
-  if (cardProduk && !e.target.closest('.counter-btn') && !e.target.closest('.btn-add-product')) {
-    const idx = parseInt(cardProduk.dataset.index, 10);
-    tambahKeKeranjangByIndeks(idx);
-    return;
-  }
-  // =============================================
-
   // Tangkap klik Chip Filter Waktu Global
   const chipWaktu = e.target.closest('[data-global-waktu]');
   if (chipWaktu) {
@@ -1264,6 +1305,21 @@ elById('btn-modal-bagikan-struk')?.addEventListener('click', () => prosesBagikan
 elById('btn-preview-cetak')?.addEventListener('click', () => prosesCetakStrukObj(ambilRiwayat()[aktifRiwayatIdx]));
 elById('btn-preview-share')?.addEventListener('click', () => prosesBagikanStrukShare(ambilRiwayat()[aktifRiwayatIdx]));
 
+// Bagikan stiker barcode CSV
+elById('btn-share-action')?.addEventListener('click', () => {
+  if (!produkBarcodeAktif) return;
+  const p = produkBarcodeAktif;
+  const csvContent = "data:text/csv;charset=utf-8,Nama,SKU,Harga\n" 
+    + `"${p.nama}","${p.kode}","${p.jual}"`;
+  const encodedUri = encodeURI(csvContent);
+  const a = document.createElement("a");
+  a.setAttribute("href", encodedUri);
+  a.setAttribute("download", `barcode-${p.nama.replace(/\s+/g, '_')}.csv`);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
 /* --- [BACKUP] PROFIL TOKO, JSON BACKUP/RESTORE, & RESET --- */
 function muatProfilToko() {
   const p = JSON.parse(localStorage.getItem('profilToko')) || {
@@ -1333,21 +1389,6 @@ elById('btn-reset-pabrik')?.addEventListener('click', () => {
   }
 });
 
-elById('btn-share-action')?.addEventListener('click', () => {
-  if (!produkBarcodeAktif) return;
-  const p = produkBarcodeAktif;
-  const csvContent = "data:text/csv;charset=utf-8,Nama,SKU,Harga\n" 
-    + `"${p.nama}","${p.kode}","${p.jual}"`;
-  const encodedUri = encodeURI(csvContent);
-  const a = document.createElement("a");
-  a.setAttribute("href", encodedUri);
-  a.setAttribute("download", `barcode-${p.nama.replace(/\s+/g, '_')}.csv`);
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-});
-
-
 /* --- [BOOT] INISIALISASI AWAL --- */
 muatProfilToko();
 renderDaftarProduk();
@@ -1358,4 +1399,3 @@ renderDasbor();
 renderDaftarUtang();
 sinkronFormKredit();
 sinkronDigital();
-

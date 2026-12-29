@@ -105,7 +105,7 @@
       <h2 id="judul-form-produk">Tambah Produk Baru</h2>
       <form id="form-produk">
         <div class="form-group"><label>Nama Produk</label><input type="text" id="input-nama" required></div>
-        <div class="form-group"><label>Kategori</label><input type="text" id="input-kategori" placeholder="Contoh: Minuman, Snack, Vochar" required></div>
+        <div class="form-group"><label>Kategori</label><input type="text" id="input-kategori" placeholder="Contoh: Minuman, Snack, Vocher" required></div>
         <div class="form-group"><label>Harga Beli (Modal)</label><input type="number" id="input-beli" required></div>
         <div class="form-group"><label>Harga Jual</label><input type="number" id="input-jual" required></div>
         <div class="form-group"><label>Stok Awal</label><input type="number" id="input-stok" value="10" required></div>
@@ -128,18 +128,19 @@
     <div class="kasir-header">
       <div style="display:flex; align-items:center; gap:8px;">
         <h2 style="margin:0; color:#2c3e50;">Pilih Produk</h2>
-        <button type="button" id="btn-buka-scanner-kasir" class="btn-scan-kasir"><i class="fa-solid fa-barcode"></i></button>
-        <button type="button" id="btn-buka-pilihan-kilat" class="btn-scan-kasir" style="background:#27ae60;"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" id="btn-buka-scanner-kasir" class="btn-scan-kasir" title="Scan Barcode"><i class="fa-solid fa-barcode"></i></button>
+        <button type="button" id="btn-buka-pilihan-kilat" class="btn-scan-kasir" style="background:#27ae60;" title="Tambah Produk"><i class="fa-solid fa-plus"></i></button>
       </div>
     </div>
 
+    <!-- Navigasi Tab Kasir -->
     <div class="tab-container">
-      <button type="button" class="tab-btn active" id="btn-katalog"><i class="fa-solid fa-border-all"></i> Katalog</button>
+      <button type="button" class="tab-btn active" id="btn-katalog"><i class="fa-solid fa-list-ul"></i> Katalog</button>
       <button type="button" class="tab-btn" id="btn-kalkulator"><i class="fa-solid fa-calculator"></i> Manual</button>
       <button type="button" class="tab-btn" id="btn-digital"><i class="fa-solid fa-bolt"></i> Digital</button>
     </div>
 
-    <!-- Tab Katalog -->
+    <!-- TAB 1: Katalog Produk (List View Ala Kasir Pintar) -->
     <div class="content-section active" id="konten-katalog">
       <div class="kasir-filter-bar">
         <div class="search-box-kasir">
@@ -151,10 +152,11 @@
         </div>
         <div id="filter-kategori-kasir" class="filter-kategori-list"></div>
       </div>
-      <div class="product-grid" id="grid-katalog-kasir"></div>
+      <!-- List View horizontal produk -->
+      <div class="product-list-kasir" id="grid-katalog-kasir"></div>
     </div>
 
-    <!-- Tab Manual -->
+    <!-- TAB 2: Hitung Manual -->
     <div class="content-section" id="konten-kalkulator">
       <div class="kalkulator-layar">
         <p class="label-total">Hitung Manual (Rp)</p><h1 class="angka-total">0</h1>
@@ -187,7 +189,7 @@
       </div>
     </div>
 
-    <!-- Tab Digital -->
+    <!-- TAB 3: Layanan Digital -->
     <div class="content-section" id="konten-digital">
       <div class="form-container digital-card">
         <h3 style="margin-top:0; color:#007bff; font-size:1.05rem;">
