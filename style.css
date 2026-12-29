@@ -1,17 +1,7 @@
 /* ============================================================================
    MINI STORE POS (DSE CIDAUN) — STYLE.CSS LENGKAP
-   Patokan edit cepat:
-   - [THEME]     : Variabel warna & reset dasar
-   - [HEADER]    : Header atas & drawer sidebar
-   - [LAYOUT]    : Kontainer halaman, kartu dasbor, & form
-   - [KASIR]     : Tab, search, chip kategori, grid katalog, kalkulator, digital
-   - [RIWAYAT]   : Filter metode bayar, pill rekap, popup aksi, & edit harga struk
-   - [UTANG]     : Kartu utang & scope visibilitas (Dasbor & #halaman-utang)
-   - [NAV-MODAL] : Bottom nav (safe-area) & bottom sheet modal
-   - [PRINT]     : Aturan cetak thermal 58mm (SELALU di paling bawah)
 ============================================================================ */
 
-/* --- [THEME] --- */
 :root {
   --bg-app: #f1f5f9;
   --surface: #ffffff;
@@ -27,6 +17,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
+  padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg-app);
   color: var(--text-main);
@@ -77,7 +68,13 @@ body {
 .sidebar-links a:hover { background: #f4f6f9; }
 
 /* --- [LAYOUT] --- */
-.main-content { display: none; padding: 78px 14px 118px; max-width: 720px; margin: 0 auto; }
+.main-content {
+  display: none;
+  padding: 78px 14px 118px;
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: calc(100vh - 78px);
+}
 .main-content.active { display: block; }
 .header-halaman { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 
@@ -123,7 +120,7 @@ body {
 }
 .btn-tambah-header { border: 0; border-radius: 10px; background: #007bff; color: #fff; padding: 9px 14px; font-weight: 700; cursor: pointer; }
 
-.item-produk-list, .item-riwayat-card, .item-stok-card, .item-riwayat-mini {
+.item-produk-list, .item-stok-card, .item-riwayat-mini {
   background: var(--surface); padding: 14px; border-radius: 14px; margin-bottom: 10px;
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   border: 1px solid var(--border-soft); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
@@ -221,15 +218,55 @@ body {
 .laporan-box p { margin: 0; font-size: 0.85rem; }
 .laporan-box h3 { margin: 6px 0 0; font-size: 1.4rem; }
 
-/* --- [RIWAYAT] --- */
-.riwayat-filter-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.riwayat-ringkasan-metode { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+/* --- [RIWAYAT ALA KASIR PINTAR] --- */
+.riwayat-filter-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.riwayat-ringkasan-metode { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .riwayat-ringkasan-metode::-webkit-scrollbar { display: none; }
 .pill-metode { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; white-space: nowrap; font-size: 0.8rem; }
 .pill-metode b { color: #0f172a; }
 
-.item-riwayat-card { cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
-.item-riwayat-card:active { transform: scale(0.985); border-color: #007bff; }
+.riwayat-kp-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.item-riwayat-card.kp-row {
+  display: grid;
+  grid-template-columns: 82px 1fr 38px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: none;
+  cursor: pointer;
+  background: #fff;
+}
+.item-riwayat-card.kp-row:last-child { border-bottom: 0; }
+.item-riwayat-card.kp-row:active { background: #f8fafc; }
+
+.kp-waktu-col { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.kp-jam { font-size: 0.78rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+.kp-tgl-wrap { display: flex; align-items: center; gap: 4px; }
+.kp-tgl-hari { font-size: 1.8rem; font-weight: 500; color: #0f172a; letter-spacing: -0.5px; }
+.kp-tgl-meta { display: flex; flex-direction: column; font-size: 0.68rem; color: #475569; line-height: 1.15; }
+
+.kp-nilai-col { min-width: 0; }
+.kp-label { font-size: 0.76rem; font-style: italic; color: #64748b; margin-top: 2px; }
+.kp-nominal { font-size: 1.05rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+.kp-nominal.laba { color: #16a34a; }
+.kp-sub-info { margin-top: 4px; font-size: 0.74rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.kp-aksi-col { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; }
+.kp-btn-hapus { border: 0; background: transparent; color: #ef4444; font-size: 1.1rem; padding: 4px; cursor: pointer; }
+.kp-panah { color: #94a3b8; font-size: 0.95rem; }
 
 .aksi-riwayat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
 .aksi-riwayat-btn {
@@ -280,29 +317,51 @@ body {
 .badge-utang { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fee2e2; color: #991b1b; }
 .btn-lunasi-utang { border: 0; border-radius: 9px; background: #16a34a; color: #fff; padding: 8px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 
-main:not(#halaman-dasbor):not(#halaman-utang) .item-utang-card,
-main:not(#halaman-dasbor):not(#halaman-utang) #dasbor-utang-container,
-main:not(#halaman-dasbor):not(#halaman-utang) #daftar-utang-container {
-  display: none !important;
-}
-
-/* --- [NAV-MODAL] --- */
+/* --- [BOTTOM-NAV] (DIJAMIN TIDAK HILANG / TIDAK TERTUTUP) --- */
 .bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  min-height: 76px;
-  padding-top: 8px;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 72px;
   background: var(--surface);
-  display: flex; justify-content: space-around; align-items: center;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
   border-top: 1px solid var(--border-soft);
-  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
-  z-index: 900;
+  box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.08);
+  z-index: 1000;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.nav-item { flex: 1; text-decoration: none; color: #94a3b8; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 0.8rem; line-height: 1.2; font-weight: 600; padding: 4px 2px; }
-.nav-item > i { font-size: 1.2rem; }
+.nav-item {
+  flex: 1;
+  height: 100%;
+  text-decoration: none;
+  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.nav-item > i { font-size: 1.25rem; }
 .nav-item.active { color: #007bff; }
-.nav-fab { width: 54px; height: 54px; border-radius: 999px; background: #007bff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-top: -24px; box-shadow: 0 6px 16px rgba(0,123,255,0.35); }
+.nav-fab {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #007bff;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  margin-top: -24px;
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.35);
+  border: 4px solid #fff;
+}
 
+/* --- [MODALS] --- */
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1200; align-items: flex-end; }
 .modal-overlay.show { display: flex; }
 .modal-content-bawah { width: 100%; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 18px 18px calc(20px + env(safe-area-inset-bottom, 0px)); }
