@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <!-- [HEAD] Meta, PWA Manifest, Icon, Stylesheet, & Library Scanner/Barcode -->
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Aplikasi Kasir Pintar - MINI STORE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aplikasi Kasir Pintar</title>
   <meta name="theme-color" content="#007bff">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -13,7 +14,7 @@
 </head>
 <body>
 
-  <!-- [HEADER & SIDEBAR] -->
+  <!-- [HEADER & SIDEBAR] Top bar + Menu Toko -->
   <input type="checkbox" id="sidebar-toggle" class="sidebar-checkbox">
 
   <header class="top-header">
@@ -41,11 +42,15 @@
     </ul>
   </nav>
 
-  <!-- [HAL-DASBOR] -->
+  <!-- [HAL-DASBOR] Ringkasan omset, aksi cepat, transaksi terakhir, & utang aktif -->
   <main class="main-content halaman" id="halaman-dasbor">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Dasbor Toko</h2>
     </div>
+
+    <!-- Filter Waktu Terintegrasi Dasbor -->
+    <div id="dasbor-section-filter" class="dasbor-section filter-waktu-container" style="padding: 10px; margin-bottom: 14px;"></div>
+
     <div class="dasbor-cards">
       <div class="card-dasbor" style="background:linear-gradient(135deg,#007bff,#0056b3); color:#fff;">
         <i class="fa-solid fa-wallet"></i>
@@ -60,6 +65,7 @@
         <div><p>Barang Terjual</p><h3 id="dasbor-terjual">0 Pcs</h3></div>
       </div>
     </div>
+
     <div class="dasbor-section">
       <h3 class="dasbor-section-title">Aksi Cepat</h3>
       <div class="quick-actions">
@@ -73,7 +79,7 @@
     </div>
     <div class="dasbor-section">
       <h3 class="dasbor-section-title">Transaksi Terakhir</h3>
-      <div id="dasbor-riwayat-container"><p style="text-align:center; color:#888;">Belum ada transaksi.</p></div>
+      <div id="dasbor-riwayat-container"><p style="text-align:center;">Belum ada transaksi.</p></div>
     </div>
     <div class="dasbor-section" id="blok-utang-dasbor">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -84,7 +90,7 @@
     </div>
   </main>
 
-  <!-- [HAL-PRODUK] -->
+  <!-- [HAL-PRODUK] Daftar inventaris produk -->
   <main class="main-content halaman" id="halaman-produk">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Inventaris Produk</h2>
@@ -93,13 +99,13 @@
     <div id="daftar-produk-container"></div>
   </main>
 
-  <!-- [HAL-FORM-PRODUK] -->
+  <!-- [HAL-FORM-PRODUK] Tambah & edit produk permanen -->
   <main class="main-content halaman" id="halaman-tambah-produk">
     <div class="form-container">
       <h2 id="judul-form-produk">Tambah Produk Baru</h2>
       <form id="form-produk">
         <div class="form-group"><label>Nama Produk</label><input type="text" id="input-nama" required></div>
-        <div class="form-group"><label>Kategori</label><input type="text" id="input-kategori" placeholder="Contoh: Minuman, Snack, Voucher" required></div>
+        <div class="form-group"><label>Kategori</label><input type="text" id="input-kategori" placeholder="Contoh: Minuman, Snack, Vochar" required></div>
         <div class="form-group"><label>Harga Beli (Modal)</label><input type="number" id="input-beli" required></div>
         <div class="form-group"><label>Harga Jual</label><input type="number" id="input-jual" required></div>
         <div class="form-group"><label>Stok Awal</label><input type="number" id="input-stok" value="10" required></div>
@@ -117,7 +123,7 @@
     </div>
   </main>
 
-  <!-- [HAL-KASIR] -->
+  <!-- [HAL-KASIR] Tab Katalog, Manual, & Digital -->
   <main class="main-content halaman active" id="halaman-kasir">
     <div class="kasir-header">
       <div style="display:flex; align-items:center; gap:8px;">
@@ -125,7 +131,6 @@
         <button type="button" id="btn-buka-scanner-kasir" class="btn-scan-kasir"><i class="fa-solid fa-barcode"></i></button>
         <button type="button" id="btn-buka-pilihan-kilat" class="btn-scan-kasir" style="background:#27ae60;"><i class="fa-solid fa-plus"></i></button>
       </div>
-      <button type="button" id="btn-buka-keranjang" class="btn-keranjang-atas"><i class="fa-solid fa-cart-shopping"></i><span id="badge-keranjang">0</span></button>
     </div>
 
     <div class="tab-container">
@@ -140,7 +145,7 @@
         <div class="search-box-kasir">
           <i class="fa-solid fa-magnifying-glass search-icon-kasir"></i>
           <input type="text" id="cari-produk-kasir" placeholder="Cari nama, SKU, atau barcode..." autocomplete="off">
-          <button type="button" id="btn-clear-cari-kasir" class="btn-clear-cari" title="Hapus pencarian">
+          <button type="button" id="btn-clear-cari-kasir" class="btn-clear-cari" title="Hapus pencarian" aria-label="Hapus pencarian">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -244,7 +249,7 @@
     </div>
   </main>
 
-  <!-- [HAL-RIWAYAT] -->
+  <!-- [HAL-RIWAYAT] Rekap metode bayar, chip filter waktu, & daftar transaksi -->
   <main class="main-content halaman" id="halaman-riwayat">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Riwayat Transaksi</h2>
@@ -252,13 +257,11 @@
     </div>
     <div class="riwayat-filter-wrap">
       <div class="riwayat-ringkasan-metode" id="ringkasan-metode-riwayat"></div>
-      <div class="filter-kategori-list" id="filter-waktu-riwayat">
-        <button type="button" class="chip-kategori active" data-filter-waktu="HARI_INI">Hari Ini</button>
-        <button type="button" class="chip-kategori" data-filter-waktu="KEMARIN">Kemarin</button>
-        <button type="button" class="chip-kategori" data-filter-waktu="MINGGU_INI">Minggu Ini</button>
-        <button type="button" class="chip-kategori" data-filter-waktu="BULAN_INI">Bulan Ini</button>
-        <button type="button" class="chip-kategori" data-filter-waktu="SEMUA_WAKTU">Semua Waktu</button>
-      </div>
+      
+      <!-- Filter Waktu dengan PILIH TANGGAL -->
+      <div id="filter-waktu-riwayat" class="filter-waktu-container"></div>
+
+      <!-- Filter Metode -->
       <div class="filter-kategori-list" id="filter-metode-riwayat">
         <button type="button" class="chip-kategori active" data-filter-metode="SEMUA">Semua</button>
         <button type="button" class="chip-kategori" data-filter-metode="TUNAI">Tunai</button>
@@ -272,7 +275,7 @@
     <div id="daftar-riwayat-container"></div>
   </main>
 
-  <!-- [HAL-UTANG] -->
+  <!-- [HAL-UTANG] Daftar lengkap utang / kasbon pelanggan -->
   <main class="main-content halaman" id="halaman-utang">
     <div class="header-halaman">
       <h2 style="margin:0; color:#2c3e50;">Utang Pelanggan</h2>
@@ -281,7 +284,7 @@
     <div id="daftar-utang-container"></div>
   </main>
 
-  <!-- [HAL-LAPORAN] -->
+  <!-- [HAL-LAPORAN] Penjualan, Laba Rugi, & Stok Masuk -->
   <main class="main-content halaman" id="halaman-laporan-penjualan">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Laporan Penjualan</h2></div>
     <div class="laporan-card-container">
@@ -296,6 +299,10 @@
 
   <main class="main-content halaman" id="halaman-laba-rugi">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Laporan Laba Rugi</h2></div>
+    
+    <!-- Filter Waktu Terintegrasi Laba Rugi -->
+    <div id="lr-section-filter" class="dasbor-section filter-waktu-container" style="padding: 10px; margin-bottom: 14px;"></div>
+
     <div class="laporan-card-container">
       <div class="laporan-box" style="background:#e8f5e9; color:#1b5e20;"><p>Total Omset</p><h3 id="lr-omset">Rp 0</h3></div>
       <div class="laporan-box" style="background:#ffebee; color:#b71c1c;"><p>Total Modal</p><h3 id="lr-modal">Rp 0</h3></div>
@@ -308,7 +315,7 @@
     <div id="daftar-stok-container"></div>
   </main>
 
-  <!-- [HAL-PENGATURAN] -->
+  <!-- [HAL-PENGATURAN] Profil toko, Backup/Restore JSON, & Reset Pabrik -->
   <main class="main-content halaman" id="halaman-pengaturan">
     <div class="header-halaman"><h2 style="margin:0; color:#2c3e50;">Pengaturan Toko</h2></div>
     <div class="form-container" style="margin-bottom:20px;">
@@ -337,7 +344,24 @@
     </div>
   </main>
 
-  <!-- [BOTTOM-NAV] (DIJAMIN SELALU DI BAWAH) -->
+  <!-- [FLOATING QUICK-CART BAR] Bar Keranjang Melayang di atas Bottom Nav -->
+  <div class="floating-quick-cart" id="floating-quick-cart">
+    <div class="quick-cart-info">
+      <div class="quick-cart-icon-wrapper">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span class="quick-cart-badge" id="quick-cart-count">0</span>
+      </div>
+      <div class="quick-cart-text">
+        <span class="quick-cart-label">Total Belanja</span>
+        <strong class="quick-cart-total" id="quick-cart-total-rp">Rp 0</strong>
+      </div>
+    </div>
+    <button type="button" class="btn-quick-cart-bayar" id="btn-quick-cart-buka">
+      <span>Bayar</span> <i class="fa-solid fa-arrow-right"></i>
+    </button>
+  </div>
+
+  <!-- [BOTTOM-NAV] Navigasi utama 5 menu -->
   <nav class="bottom-nav">
     <a href="#" class="nav-item" data-target="halaman-dasbor"><i class="fa-solid fa-chart-pie"></i><span>Dasbor</span></a>
     <a href="#" class="nav-item" data-target="halaman-produk"><i class="fa-solid fa-box"></i><span>Produk</span></a>
@@ -346,7 +370,7 @@
     <a href="#" class="nav-item" data-target="halaman-pengaturan"><i class="fa-solid fa-gear"></i><span>Pengaturan</span></a>
   </nav>
 
-  <!-- [MODALS] -->
+  <!-- [MODALS-KASIR] Keranjang, Scanner, Kilat, Stiker, & Sukses -->
   <div class="modal-overlay" id="modal-keranjang">
     <div class="modal-content-bawah">
       <div class="modal-header"><h3>Keranjang Belanja</h3><button type="button" id="btn-tutup-keranjang">&times;</button></div>
@@ -418,7 +442,7 @@
         </div>
         <div style="display:flex; gap:10px; width:100%;">
           <button type="button" id="btn-print-action" class="btn-simpan-produk" style="background:#007bff;"><i class="fa-solid fa-print"></i> Print</button>
-          <button type="button" id="btn-share-action" class="btn-simpan-produk" style="background:#27ae60;"><i class="fa-solid fa-file-csv"></i> Share</button>
+          <button type="button" id="btn-share-action" class="btn-simpan-produk" style="background:#27ae60;"><i class="fa-solid fa-file-csv"></i> CSV / Share</button>
         </div>
       </div>
     </div>
@@ -440,7 +464,7 @@
     </div>
   </div>
 
-  <!-- [MODAL AKSI RIWAYAT] -->
+  <!-- [MODALS-RIWAYAT] Popup aksi, preview & edit harga struk, detail, & edit transaksi -->
   <div class="modal-overlay" id="modal-aksi-riwayat">
     <div class="modal-content-bawah">
       <div class="modal-header">
@@ -558,7 +582,7 @@
     </div>
   </div>
 
-  <!-- [PRINT-STRUK] Area cetak thermal 58mm -->
+  <!-- [PRINT-STRUK] Area khusus cetak thermal 58mm -->
   <div class="struk-thermal-preview" id="area-cetak-struk">
     <div class="struk-header">
       <h3>MINI STORE</h3>

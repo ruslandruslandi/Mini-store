@@ -2,33 +2,31 @@
    MINI STORE POS (DSE CIDAUN) — SCRIPT.JS LENGKAP & TERVERIFIKASI
    Arsitektur: Vanilla JS + localStorage (offline-first untuk Acode & GitHub Pages)
 
-   PATOKAN NAVIGASI & BLOK KODE (Gampang dicari di Acode):
+   PATOKAN NAVIGASI & BLOK KODE:
    - [DB]        : Helper format angka & akses localStorage
    - [NAV]       : Navigasi halaman, active state bottom-nav, & menu sidebar
-   - [KATALOG]   : Kategori, pencarian produk, & CRUD inventaris
-   - [KERANJANG] : Keranjang belanja, scanner barcode, tambah produk kilat, & checkout
+   - [KATALOG]   : Kategori, pencarian produk, & CRUD inventaris + Direct Counter
+   - [KERANJANG] : Direct Counter, Floating Quick-Cart Bar, & checkout
    - [KALKULATOR]: Hitung manual & tambah manual ke keranjang
    - [DIGITAL]   : Transaksi Pulsa/Data, PLN, Tarik/Setor Tunai, E-Wallet
    - [UTANG]     : Pengelolaan utang pelanggan di Dasbor & halaman Utang + pelunasan
-   - [LAPORAN]   : Dasbor, Filter Waktu & Metode Bayar, Render 3 Kolom Kasir Pintar, Laba Rugi
+   - [LAPORAN]   : FILTER TANGGAL GLOBAL, Dasbor, Kasir Pintar Riwayat, Laba Rugi
    - [STRUK]     : Cetak thermal 58mm, Share WA, Modal Aksi, Detail, Edit, & Edit Harga Item
    - [BACKUP]    : Profil toko, Backup/Restore JSON, Reset Pabrik
    - [BOOT]      : Inisialisasi awal saat dimuat
 ============================================================================ */
 
 /* --- [DB] HELPER FORMAT & STORAGE --- */
-// Format angka ke format Rupiah (contoh: 15000 -> "15.000")
 function formatRupiah(angka) {
   const n = parseInt(angka, 10);
   return isNaN(n) ? '0' : n.toLocaleString('id-ID');
 }
 
-// Shortcut ambil elemen DOM berdasarkan ID
 function elById(id) {
   return document.getElementById(id);
 }
 
-// Inisialisasi & migrasi aman data produk dari localStorage
+// Migrasi aman data produk dari localStorage
 let daftarProduk = JSON.parse(localStorage.getItem('dataProduk')) || [];
 daftarProduk = daftarProduk.map(p => ({ ...p, stok: p.stok !== undefined ? p.stok : 10 }));
 localStorage.setItem('dataProduk', JSON.stringify(daftarProduk));
@@ -41,8 +39,13 @@ let produkBarcodeAktif = null;
 let modeTambahKilat = 'permanen';
 let kataKunciKasir = '';
 let kategoriAktifKasir = 'Semua';
+let metodeRiwayatAktif = 'SEMUA';
 
-// Helper read/write database localStorage
+// State Filter Waktu Global
+let waktuFilterAktif = 'HARI_INI'; // HARI_INI, KEMARIN, MINGGU_INI, BULAN_INI, PILIH_TANGGAL, SEMUA_WAKTU
+let tanggalMulaiFilter = new Date().toISOString().split('T')[0]; // Default hari ini (YYYY-MM-DD)
+let tanggalSelesaiFilter = new Date().toISOString().split('T')[0];
+
 function simpanProdukDb() { localStorage.setItem('dataProduk', JSON.stringify(daftarProduk)); }
 function ambilRiwayat() { return JSON.parse(localStorage.getItem('dataRiwayat')) || []; }
 function simpanRiwayat(list) { localStorage.setItem('dataRiwayat', JSON.stringify(list)); }
@@ -54,15 +57,12 @@ function waktuSekarangLabel() {
 
 /* --- [NAV] NAVIGASI HALAMAN & SIDEBAR --- */
 function bukaHalaman(targetId, navDipilih = null) {
-  // Sembunyikan semua halaman & lepas class active
   document.querySelectorAll('.halaman').forEach(h => h.classList.remove('active'));
   document.querySelectorAll('.bottom-nav .nav-item').forEach(n => n.classList.remove('active'));
 
-  // Tampilkan halaman target
   const targetEl = elById(targetId);
   if (targetEl) targetEl.classList.add('active');
 
-  // Beri class active pada item bottom nav yang sesuai
   if (navDipilih) {
     navDipilih.classList.add('active');
   } else {
@@ -70,14 +70,27 @@ function bukaHalaman(targetId, navDipilih = null) {
     if (defaultNav) defaultNav.classList.add('active');
   }
 
-  // Sinkronisasi render data saat halaman dibuka
-  if (targetId === 'halaman-riwayat') renderRiwayatTransaksi();
-  else if (targetId === 'halaman-dasbor') { renderDasbor(); renderDaftarUtang(); }
-  else if (targetId === 'halaman-utang') renderDaftarUtang();
-  else if (targetId === 'halaman-produk' || targetId === 'halaman-kasir') renderDaftarProduk();
+  // Update visibilitas Floating Quick-Cart Bar sesuai halaman aktif
+  updateVisibilitasFloatingCart();
+
+  // Render & sinkron data saat halaman dibuka
+  if (targetId === 'halaman-riwayat') {
+    pastikanElemenFilterTanggal('filter-waktu-riwayat');
+    renderRiwayatTransaksi();
+  } else if (targetId === 'halaman-dasbor') {
+    pastikanElemenFilterTanggal('dasbor-section-filter');
+    renderDasbor();
+    renderDaftarUtang();
+  } else if (targetId === 'halaman-utang') {
+    renderDaftarUtang();
+  } else if (targetId === 'halaman-laba-rugi') {
+    pastikanElemenFilterTanggal('lr-section-filter');
+    hitungLaporanLabaRugi();
+  } else if (targetId === 'halaman-produk' || targetId === 'halaman-kasir') {
+    renderDaftarProduk();
+  }
 }
 
-// Fungsi pembuka halaman khusus dari sidebar & tombol pintas
 window.bukaMenuSidebar = function(targetId) {
   const toggle = elById('sidebar-toggle');
   if (toggle) toggle.checked = false;
@@ -143,12 +156,30 @@ function renderDaftarProduk() {
     const cocokKat = kategoriAktifKasir === 'Semua' || kat === kategoriAktifKasir;
     const cocokQ = !q || String(p.nama).toLowerCase().includes(q) || String(p.kode).toLowerCase().includes(q);
     if (wadahKatalog && cocokKat && cocokQ) {
+      // Cek apakah produk ini ada di keranjang
+      const itemDiKeranjang = keranjangBelanja.find(x => x.kode === p.kode);
+      const qty = itemDiKeranjang ? itemDiKeranjang.qty : 0;
+      const isSelected = qty > 0 ? 'selected' : '';
+
       htmlKatalog += `
-        <div class="product-card" data-aksi="tambah-keranjang" data-index="${i}">
+        <div class="product-card ${isSelected}" data-index="${i}">
           <div class="product-img">${p.nama.charAt(0).toUpperCase()}</div>
           <span class="badge-kategori">${kat}</span>
           <h4 class="product-name">${p.nama}</h4>
           <p class="product-price">Rp ${formatRupiah(p.jual)} (Stok: ${p.stok})</p>
+          <div class="product-action-wrapper">
+            ${qty > 0 ? `
+              <div class="direct-counter">
+                <button type="button" class="counter-btn btn-counter-min" data-counter-min="${i}"><i class="fa-solid fa-minus"></i></button>
+                <span class="counter-value">${qty}</span>
+                <button type="button" class="counter-btn btn-counter-plus" data-counter-plus="${i}"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            ` : `
+              <button type="button" class="btn-add-product" data-add-first="${i}">
+                <i class="fa-solid fa-plus"></i> Tambah
+              </button>
+            `}
+          </div>
         </div>`;
     }
   });
@@ -178,7 +209,7 @@ elById('btn-buat-barcode')?.addEventListener('click', () => {
   elById('input-barcode').value = 'SKU-' + Math.floor(1000000000 + Math.random() * 9000000000);
 });
 
-/* --- [KERANJANG] KERANJANG, SCANNER, KILAT, & CHECKOUT --- */
+/* --- [KERANJANG] DIRECT COUNTER, FLOATING QUICK-CART BAR, & CHECKOUT --- */
 function tambahKeKeranjangByIndeks(idx) {
   const p = daftarProduk[idx];
   if (!p) return;
@@ -191,6 +222,7 @@ function tambahKeKeranjangByIndeks(idx) {
     keranjangBelanja.push({ nama: p.nama, kode: p.kode, harga: p.jual, beli: p.beli || 0, qty: 1 });
   }
   perbaruiTampilanKeranjang();
+  renderDaftarProduk(); // Update visual kartu produk
 }
 
 function ubahQty(idx, delta) {
@@ -201,6 +233,24 @@ function ubahQty(idx, delta) {
   item.qty += delta;
   if (item.qty <= 0) keranjangBelanja.splice(idx, 1);
   perbaruiTampilanKeranjang();
+  renderDaftarProduk(); // Update visual kartu produk
+}
+
+function updateVisibilitasFloatingCart() {
+  const cartBar = elById('floating-quick-cart');
+  const halKasir = elById('halaman-kasir');
+  if (!cartBar) return;
+
+  const totalItem = keranjangBelanja.reduce((s, x) => s + x.qty, 0);
+  const isHalamanKasirActive = halKasir?.classList.contains('active');
+
+  if (totalItem > 0 && isHalamanKasirActive) {
+    cartBar.classList.add('show');
+    halKasir.classList.add('has-quick-cart');
+  } else {
+    cartBar.classList.remove('show');
+    halKasir?.classList.remove('has-quick-cart');
+  }
 }
 
 function perbaruiTampilanKeranjang() {
@@ -218,9 +268,16 @@ function perbaruiTampilanKeranjang() {
         </div>
       </div>`;
   });
-  if (elById('badge-keranjang')) elById('badge-keranjang').innerText = totalItem;
+
+  // Sinkronisasi data ke Floating Quick-Cart Bar
+  if (elById('quick-cart-count')) elById('quick-cart-count').innerText = totalItem;
+  if (elById('quick-cart-total-rp')) elById('quick-cart-total-rp').innerText = 'Rp ' + formatRupiah(totalHarga);
+
+  // Sinkronisasi data ke Modal Keranjang
   if (elById('total-harga-keranjang')) elById('total-harga-keranjang').innerText = 'Rp ' + formatRupiah(totalHarga);
   if (elById('isi-keranjang')) elById('isi-keranjang').innerHTML = html || '<p style="text-align:center; color:#888;">Keranjang kosong.</p>';
+
+  updateVisibilitasFloatingCart();
 }
 
 // Scanner barcode produk & kasir
@@ -314,7 +371,6 @@ elById('btn-bayar-sekarang')?.addEventListener('click', () => {
     if (!namaPelanggan) return alert('Isi nama pelanggan untuk transaksi Kredit / Utang!');
   }
 
-  // Validasi stok sebelum potong
   for (const item of keranjangBelanja) {
     if (String(item.kode).startsWith('TMP-') || String(item.kode).startsWith('MANUAL-')) continue;
     const db = daftarProduk.find(p => p.kode === item.kode);
@@ -524,10 +580,7 @@ function renderDaftarUtang() {
   }
 }
 
-/* --- [LAPORAN] FILTER WAKTU & METODE, LIST KASIR PINTAR, LABA RUGI, STOK --- */
-let metodeRiwayatAktif = 'SEMUA';
-let waktuRiwayatAktif = 'HARI_INI';
-
+/* --- [LAPORAN] FILTER TANGGAL GLOBAL, DASBOR, KASIR PINTAR RIWAYAT, LABA RUGI --- */
 function ambilDateTransaksi(trx) {
   if (trx?.isoTanggal) {
     const d = new Date(trx.isoTanggal);
@@ -539,7 +592,7 @@ function ambilDateTransaksi(trx) {
 function cocokFilterWaktu(trx, mode) {
   if (mode === 'SEMUA_WAKTU') return true;
   const d = ambilDateTransaksi(trx);
-  if (!d) return true; // transaksi lama tanpa isoTanggal tetap tampil
+  if (!d) return true;
 
   const now = new Date();
   const awalHari = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -557,6 +610,11 @@ function cocokFilterWaktu(trx, mode) {
     const awalBulan = new Date(now.getFullYear(), now.getMonth(), 1);
     return d >= awalBulan && d < awalBesok;
   }
+  if (mode === 'PILIH_TANGGAL') {
+    const start = new Date(tanggalMulaiFilter + 'T00:00:00');
+    const end = new Date(tanggalSelesaiFilter + 'T23:59:59');
+    return d >= start && d <= end;
+  }
   return true;
 }
 
@@ -573,6 +631,69 @@ function formatKolomWaktuKP(trx) {
   };
 }
 
+function pastikanElemenFilterTanggal(containerId) {
+  const target = elById(containerId);
+  if (!target) return;
+
+  let listFilter = target.querySelector('.filter-kategori-list-waktu');
+  if (!listFilter) {
+    listFilter = document.createElement('div');
+    listFilter.className = 'filter-kategori-list filter-kategori-list-waktu';
+    listFilter.style.cssText = 'display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:8px; scrollbar-width:none;';
+    target.prepend(listFilter);
+  }
+
+  const modes = [
+    { id: 'HARI_INI', label: 'Hari Ini', icon: '<i class="fa-solid fa-calendar-day"></i>' },
+    { id: 'KEMARIN', label: 'Kemarin', icon: '<i class="fa-solid fa-calendar-minus"></i>' },
+    { id: 'MINGGU_INI', label: 'Minggu Ini', icon: '<i class="fa-solid fa-calendar-week"></i>' },
+    { id: 'BULAN_INI', label: 'Bulan Ini', icon: '<i class="fa-solid fa-calendar-days"></i>' },
+    { id: 'PILIH_TANGGAL', label: 'Pilih Tanggal', icon: '<i class="fa-regular fa-calendar-check"></i>' },
+    { id: 'SEMUA_WAKTU', label: 'Semua Waktu', icon: '<i class="fa-solid fa-infinity"></i>' }
+  ];
+
+  listFilter.innerHTML = modes.map(m => {
+    const aktif = m.id === waktuFilterAktif ? 'active' : '';
+    return `<button type="button" class="chip-kategori ${aktif}" data-global-waktu="${m.id}">${m.icon} ${m.label}</button>`;
+  }).join('');
+
+  let rangeBox = target.querySelector('.date-picker-range-box');
+  if (!rangeBox) {
+    rangeBox = document.createElement('div');
+    rangeBox.className = 'date-picker-range-box';
+    rangeBox.style.cssText = 'background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px; display:none; flex-wrap:wrap; gap:10px; align-items:center;';
+    rangeBox.innerHTML = `
+      <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:130px;">
+        <small style="font-weight:700; color:#475569;">Mulai:</small>
+        <input type="date" class="input-tgl-mulai" style="padding:6px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; flex:1;" value="${tanggalMulaiFilter}">
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:130px;">
+        <small style="font-weight:700; color:#475569;">Sampai:</small>
+        <input type="date" class="input-tgl-selesai" style="padding:6px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; flex:1;" value="${tanggalSelesaiFilter}">
+      </div>
+      <button type="button" class="btn-terapkan-tgl" style="background:#007bff; color:#fff; border:0; border-radius:8px; padding:7px 12px; font-size:0.82rem; font-weight:700; cursor:pointer;">Terapkan</button>
+    `;
+    listFilter.after(rangeBox);
+  }
+
+  rangeBox.style.display = waktuFilterAktif === 'PILIH_TANGGAL' ? 'flex' : 'none';
+
+  const inpMulai = rangeBox.querySelector('.input-tgl-mulai');
+  const inpSelesai = rangeBox.querySelector('.input-tgl-selesai');
+  if (inpMulai) inpMulai.value = tanggalMulaiFilter;
+  if (inpSelesai) inpSelesai.value = tanggalSelesaiFilter;
+}
+
+function perbaruiSemuaModulFilter() {
+  pastikanElemenFilterTanggal('dasbor-section-filter');
+  pastikanElemenFilterTanggal('filter-waktu-riwayat');
+  pastikanElemenFilterTanggal('lr-section-filter');
+
+  renderDasbor();
+  renderRiwayatTransaksi();
+  hitungLaporanLabaRugi();
+}
+
 function hitungRekapMetode(rList) {
   const map = { TUNAI: 0, QRIS: 0, TRANSFER: 0, KREDIT_DP: 0, DIGITAL: 0, PELUNASAN_KREDIT: 0 };
   rList.forEach(t => {
@@ -585,7 +706,7 @@ function hitungRekapMetode(rList) {
 }
 
 function renderDasbor() {
-  const rList = ambilRiwayat();
+  const rList = ambilRiwayat().filter(t => cocokFilterWaktu(t, waktuFilterAktif));
   let omset = 0, qty = 0;
   rList.forEach(t => {
     if (t.status === 'Gagal') return;
@@ -603,7 +724,7 @@ function renderDasbor() {
     <div class="item-riwayat-mini">
       <div><b>${t.tanggal}</b><br><small>${t.totalItem} Item${t.metodeBayar ? ' • ' + t.metodeBayar : ''}</small></div>
       <b style="color:#27ae60;">Rp ${formatRupiah(t.totalHarga)}</b>
-    </div>`).join('') : '<p style="text-align:center;">Belum ada transaksi.</p>';
+    </div>`).join('') : '<p style="text-align:center; color:#888;">Tidak ada transaksi pada periode ini.</p>';
 }
 
 function renderRiwayatTransaksi() {
@@ -611,7 +732,7 @@ function renderRiwayatTransaksi() {
   if (!wr) return;
   const rList = ambilRiwayat();
 
-  const listWaktu = rList.filter(t => cocokFilterWaktu(t, waktuRiwayatAktif));
+  const listWaktu = rList.filter(t => cocokFilterWaktu(t, waktuFilterAktif));
   const ringkas = elById('ringkasan-metode-riwayat');
   if (ringkas) {
     const rekap = hitungRekapMetode(listWaktu);
@@ -628,7 +749,7 @@ function renderRiwayatTransaksi() {
   const hasil = rList
     .map((t, idxAsli) => ({ t, idxAsli }))
     .filter(({ t }) =>
-      cocokFilterWaktu(t, waktuRiwayatAktif) &&
+      cocokFilterWaktu(t, waktuFilterAktif) &&
       (metodeRiwayatAktif === 'SEMUA' || (t.metodeBayar || 'TUNAI') === metodeRiwayatAktif)
     );
 
@@ -679,7 +800,7 @@ elById('btn-hapus-riwayat')?.addEventListener('click', () => {
 });
 
 function renderLaporanPenjualan() {
-  const rList = ambilRiwayat();
+  const rList = ambilRiwayat().filter(t => cocokFilterWaktu(t, waktuFilterAktif));
   let qty = 0; const map = {};
   rList.forEach(t => {
     if (t.status === 'Gagal') return;
@@ -698,7 +819,7 @@ function renderLaporanPenjualan() {
 }
 
 function hitungLaporanLabaRugi() {
-  const rList = ambilRiwayat();
+  const rList = ambilRiwayat().filter(t => cocokFilterWaktu(t, waktuFilterAktif));
   let omset = 0, modal = 0;
   rList.forEach(t => {
     if (t.status === 'Gagal') return;
@@ -835,13 +956,72 @@ btnClearCari?.addEventListener('click', () => {
 
 // Event delegation terpusat
 document.addEventListener('click', function(e) {
-  // Filter waktu Riwayat (Hari Ini, Kemarin, Minggu Ini, Bulan Ini, Semua Waktu)
-  const chipWaktu = e.target.closest('#filter-waktu-riwayat [data-filter-waktu]');
+  // === LOGIC DIRECT COUNTER & QUICK-CART BAR ===
+  // 1. Klik "+ Tambah" pertama kali di kartu produk
+  const btnAddFirst = e.target.closest('[data-add-first]');
+  if (btnAddFirst) {
+    const idx = parseInt(btnAddFirst.dataset.addFirst, 10);
+    tambahKeKeranjangByIndeks(idx);
+    return;
+  }
+
+  // 2. Tombol "-" (minus) di counter kartu produk
+  const btnMin = e.target.closest('[data-counter-min]');
+  if (btnMin) {
+    const idx = parseInt(btnMin.dataset.counterMin, 10);
+    const p = daftarProduk[idx];
+    if (p) {
+      const kIdx = keranjangBelanja.findIndex(x => x.kode === p.kode);
+      if (kIdx > -1) ubahQty(kIdx, -1);
+    }
+    return;
+  }
+
+  // 3. Tombol "+" (plus) di counter kartu produk
+  const btnPlus = e.target.closest('[data-counter-plus]');
+  if (btnPlus) {
+    const idx = parseInt(btnPlus.dataset.counterPlus, 10);
+    tambahKeKeranjangByIndeks(idx);
+    return;
+  }
+
+  // 4. Klik Floating Quick-Cart Bar untuk membuka keranjang
+  const clickQuickCart = e.target.closest('#floating-quick-cart') || e.target.closest('#btn-quick-cart-buka');
+  if (clickQuickCart) {
+    elById('modal-keranjang')?.classList.add('show');
+    return;
+  }
+
+  // 5. Klik seluruh area product-card (opsional agar user nyaman)
+  const cardProduk = e.target.closest('.product-card');
+  if (cardProduk && !e.target.closest('.counter-btn') && !e.target.closest('.btn-add-product')) {
+    const idx = parseInt(cardProduk.dataset.index, 10);
+    tambahKeKeranjangByIndeks(idx);
+    return;
+  }
+  // =============================================
+
+  // Tangkap klik Chip Filter Waktu Global
+  const chipWaktu = e.target.closest('[data-global-waktu]');
   if (chipWaktu) {
-    waktuRiwayatAktif = chipWaktu.dataset.filterWaktu || 'HARI_INI';
-    document.querySelectorAll('#filter-waktu-riwayat .chip-kategori').forEach(c => c.classList.remove('active'));
-    chipWaktu.classList.add('active');
-    return renderRiwayatTransaksi();
+    waktuFilterAktif = chipWaktu.dataset.globalWaktu || 'HARI_INI';
+    perbaruiSemuaModulFilter();
+    return;
+  }
+
+  // Tangkap klik tombol "Terapkan" pada custom date picker range
+  const btnTerapkanTgl = e.target.closest('.btn-terapkan-tgl');
+  if (btnTerapkanTgl) {
+    const parent = btnTerapkanTgl.parentElement;
+    const inpM = parent.querySelector('.input-tgl-mulai');
+    const inpS = parent.querySelector('.input-tgl-selesai');
+    if (inpM && inpS) {
+      tanggalMulaiFilter = inpM.value;
+      tanggalSelesaiFilter = inpS.value;
+      perbaruiSemuaModulFilter();
+      alert(`Rentang tanggal diterapkan: ${tanggalMulaiFilter} s/d ${tanggalSelesaiFilter}`);
+    }
+    return;
   }
 
   // Filter metode bayar Riwayat
@@ -943,7 +1123,6 @@ document.addEventListener('click', function(e) {
   if (navBtn) { e.preventDefault(); bukaHalaman(navBtn.dataset.target, navBtn); return; }
 
   // Triggers modal
-  if (e.target.closest('#btn-buka-keranjang')) return elById('modal-keranjang')?.classList.add('show');
   if (e.target.closest('#btn-buka-pilihan-kilat')) return elById('modal-pilihan-kilat')?.classList.add('show');
   if (e.target.closest('#btn-opsi-permanen')) { e.preventDefault(); return bukaFormKilat('permanen'); }
   if (e.target.closest('#btn-opsi-sementara')) { e.preventDefault(); return bukaFormKilat('sementara'); }
@@ -964,7 +1143,7 @@ document.addEventListener('click', function(e) {
   if (closeBtn) return closeBtn.closest('.modal-overlay')?.classList.remove('show');
 
   // Chip kategori katalog
-  const chip = e.target.closest('.chip-kategori:not([data-filter-metode]):not([data-filter-waktu])');
+  const chip = e.target.closest('.chip-kategori:not([data-filter-metode]):not([data-global-waktu])');
   if (chip) { kategoriAktifKasir = chip.dataset.kategori || 'Semua'; return renderDaftarProduk(); }
 
   // Aksi produk / stok / qty
@@ -972,8 +1151,7 @@ document.addEventListener('click', function(e) {
   if (!aksiEl) return;
   const aksi = aksiEl.dataset.aksi, idx = parseInt(aksiEl.dataset.index, 10);
 
-  if (aksi === 'tambah-keranjang') tambahKeKeranjangByIndeks(idx);
-  else if (aksi === 'hapus' && confirm('Hapus produk?')) { daftarProduk.splice(idx, 1); simpanProdukDb(); renderDaftarProduk(); }
+  if (aksi === 'hapus' && confirm('Hapus produk?')) { daftarProduk.splice(idx, 1); simpanProdukDb(); renderDaftarProduk(); }
   else if (aksi === 'edit') {
     const p = daftarProduk[idx]; if (!p) return;
     editIndex = idx;
@@ -1155,11 +1333,29 @@ elById('btn-reset-pabrik')?.addEventListener('click', () => {
   }
 });
 
+elById('btn-share-action')?.addEventListener('click', () => {
+  if (!produkBarcodeAktif) return;
+  const p = produkBarcodeAktif;
+  const csvContent = "data:text/csv;charset=utf-8,Nama,SKU,Harga\n" 
+    + `"${p.nama}","${p.kode}","${p.jual}"`;
+  const encodedUri = encodeURI(csvContent);
+  const a = document.createElement("a");
+  a.setAttribute("href", encodedUri);
+  a.setAttribute("download", `barcode-${p.nama.replace(/\s+/g, '_')}.csv`);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
+
 /* --- [BOOT] INISIALISASI AWAL --- */
 muatProfilToko();
 renderDaftarProduk();
 perbaruiTampilanKeranjang();
+
+pastikanElemenFilterTanggal('dasbor-section-filter');
 renderDasbor();
 renderDaftarUtang();
 sinkronFormKredit();
 sinkronDigital();
+
